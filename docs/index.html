@@ -3,150 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schedulr: a local-first desktop planner</title>
-<meta name="description" content="Schedulr keeps your events, meetings, tasks, notes and reminders on your own computer, in a handcrafted floral clay design. Free for Windows and Linux.">
+<title>Schedulr: plan your days, let them bloom</title>
+<meta name="description" content="Schedulr is a free, local-first desktop planner for events, meetings, tasks, notes and reminders, in a handcrafted floral clay design. No account, no cloud, no tracking.">
+<meta property="og:title" content="Schedulr: plan your days, let them bloom">
+<meta property="og:description" content="A free desktop planner in a handcrafted floral clay design. Everything stays on your own computer.">
+<meta property="og:image" content="https://juneil-reedz.github.io/Schedulr/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#efe4d3">
 <link rel="icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --plaster: #efe3d1; --cream: #f6ecdd; --cream-deep: #eadac4;
-    --terracotta: #bb6545; --terracotta-deep: #9c4f33;
-    --marigold: #e5a72e; --forest: #234b38; --ink: #392c24; --muted: #6e5a4b;
-    --raise: inset 2px 3px 1px rgb(255 255 255 / .55), inset -3px -6px 10px rgb(80 50 30 / .12), 0 10px 24px -12px rgb(80 50 30 / .35);
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; font-family: Figtree, system-ui, sans-serif; color: var(--ink); background: var(--plaster); line-height: 1.6; }
-  a { color: var(--terracotta-deep); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  h1, h2, h3 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.15; color: var(--forest); }
-
-  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-family: "Young Serif", serif; font-size: 1.35rem; color: var(--forest); text-decoration: none; }
-  .brand img { width: 40px; height: 40px; }
-  nav .links a { margin-left: 20px; text-decoration: none; font-weight: 600; color: var(--ink); }
-  nav .links a:hover { color: var(--terracotta); }
-
-  .hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; padding: 48px 0 72px; }
-  .hero h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); margin: 0 0 16px; }
-  .hero p.lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
-  .hero-art { justify-self: center; width: min(320px, 70vw); aspect-ratio: 1; border-radius: 44px; background: var(--cream); box-shadow: var(--raise); display: grid; place-items: center; }
-  .hero-art img { width: 72%; }
-
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font-weight: 700; text-decoration: none; box-shadow: var(--raise); transition: transform .15s; }
-  .btn:hover { transform: translateY(-2px); }
-  .btn.primary { background: var(--terracotta); color: #fff8ef; }
-  .btn.secondary { background: var(--cream); color: var(--forest); }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-  .small { font-size: .9rem; color: var(--muted); margin-top: 14px; }
-
-  section { padding: 56px 0; }
-  section h2 { font-size: 2.1rem; margin: 0 0 28px; text-align: center; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .grid.two { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 900px) { .grid, .grid.two { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .grid, .grid.two { grid-template-columns: 1fr; } }
-  .card { background: var(--cream); border-radius: 28px; padding: 24px; box-shadow: var(--raise); }
-  .card h3 { margin: 0 0 8px; font-size: 1.25rem; }
-  .card p { margin: 0; color: var(--muted); }
-  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-bottom: 12px; }
-
-  .band { background: var(--forest); color: var(--cream); border-radius: 36px; padding: 44px; }
-  .band h2 { color: var(--cream); }
-  .band .card { background: #2e5a45; box-shadow: none; }
-  .band .card h3 { color: var(--cream); }
-  .band .card p { color: #d6e2d6; }
-  .band code { background: rgb(0 0 0 / .25); padding: 2px 6px; border-radius: 6px; font-size: .9em; }
-  .band a { color: var(--marigold); }
-
-  footer { padding: 40px 0 56px; text-align: center; color: var(--muted); font-size: .95rem; }
-  footer a { margin: 0 10px; }
-
-  @media (max-width: 760px) {
-    .hero { grid-template-columns: 1fr; text-align: center; padding-top: 24px; }
-    .hero p.lead { margin-left: auto; margin-right: auto; }
-    .buttons { justify-content: center; }
-    .hero-art { order: -1; width: 200px; }
-    nav .links { display: none; }
-    .band { padding: 28px 20px; }
-  }
-</style>
+<link rel="preload" href="fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <nav>
-    <a class="brand" href="#"><img src="icon.png" alt="">Schedulr</a>
-    <div class="links">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.4 5.6a2.1 2.1 0 1 0-3-3L13 8l-1 4 4-1z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.240-2.720a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.6 3.3a.5.5 0 0 1 .9 0l3 5.7a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.3a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6.1a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 15.5A2 2 0 0 0 8.5 14l-6.1-1.6a.5.5 0 0 1 0-1L8.5 10A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0L14 8.5A2 2 0 0 0 15.5 10l6.1 1.6a.5.5 0 0 1 0 1L15.5 14a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.6 10.2 4.6v7H3zM11.2 4.4 21 3v8.6h-9.8zM3 12.6h7.2v7L3 18.6zM11.2 12.6H21V21l-9.8-1.4z"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol>
+    <symbol id="bloom" viewBox="-12 -12 24 24">
+      <g fill="#e58a7c"><ellipse rx="4.2" ry="6.4" cy="-5.4"/><ellipse rx="4.2" ry="6.4" cy="-5.4" transform="rotate(72)"/><ellipse rx="4.2" ry="6.4" cy="-5.4" transform="rotate(144)"/><ellipse rx="4.2" ry="6.4" cy="-5.4" transform="rotate(216)"/><ellipse rx="4.2" ry="6.4" cy="-5.4" transform="rotate(288)"/></g>
+      <circle r="3.4" fill="#e5a72e"/><circle r="3.4" fill="none" stroke="#9c4f33" stroke-opacity=".35" stroke-width=".7"/>
+    </symbol>
+    <symbol id="leaf" viewBox="-6 -20 12 20"><path d="M0 0C4.6-4 4.2-14 0-20-4.2-14-4.6-4 0 0z" fill="#8fae8b"/><path d="M0-1V-18" stroke="#234b38" stroke-opacity=".4" stroke-width=".8"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap nav">
+  <div class="bar">
+    <a class="brand" href="#top"><img src="icon.png" alt="">Schedulr</a>
+    <nav class="links" aria-label="Sections">
       <a href="#features">Features</a>
-      <a href="#download">Download</a>
-      <a href="https://github.com/Juneil-reedz/Schedulr/blob/main/PRIVACY.md">Privacy</a>
-    </div>
-  </nav>
-
-  <header class="hero">
-    <div>
-      <h1>Your days, planned on your own computer.</h1>
-      <p class="lead">Schedulr is a free desktop planner for events, meetings, tasks, notes and reminders, in a handcrafted floral clay design. No account and no cloud. Everything stays on your laptop.</p>
-      <div class="buttons">
-        <a class="btn primary" id="win" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">Download for Windows</a>
-        <a class="btn secondary" href="#download">Linux and other files</a>
-      </div>
-      <p class="small" id="version">Free for Windows 10 and 11, and 64-bit Linux.</p>
-    </div>
-    <div class="hero-art"><img src="icon.png" alt="The Schedulr icon"></div>
-  </header>
-
-  <section id="features">
-    <h2>Everything in one calm place</h2>
-    <div class="grid">
-      <div class="card"><span class="dot" style="background:var(--terracotta)"></span><h3>Events and meetings</h3><p>A calendar, a day agenda and one-click links to join your meetings.</p></div>
-      <div class="card"><span class="dot" style="background:var(--marigold)"></span><h3>Reminders that arrive</h3><p>Notifications keep coming from the system tray. Anything missed while the laptop was off is listed when you come back.</p></div>
-      <div class="card"><span class="dot" style="background:var(--forest)"></span><h3>Tasks and notes</h3><p>A task list and a notepad sit beside your schedule, so nothing gets lost.</p></div>
-      <div class="card"><span class="dot" style="background:#7e9bb8"></span><h3>Meet Pip</h3><p>A little animated bunny walks along your cards and reads your reminders out loud.</p></div>
-      <div class="card"><span class="dot" style="background:#d98c6c"></span><h3>Themes and focus modes</h3><p>Pick a look you like, and use Work, Personal, Do not disturb or Sleep to quiet what you don't need.</p></div>
-      <div class="card"><span class="dot" style="background:#3d6a52"></span><h3>Private by design</h3><p>Your data is saved on your computer, with daily backups. No accounts, analytics or tracking.</p></div>
-    </div>
-  </section>
-
-  <section id="download">
-    <div class="band">
-      <h2>Download Schedulr</h2>
-      <div class="grid two">
-        <div class="card"><h3>Windows 10 and 11</h3><p>Download the <a data-asset="x64-setup.exe" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">installer (.exe)</a> and double-click it. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Prefer Windows Installer? Use the <a data-asset=".msi" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.msi</a>.</p></div>
-        <div class="card"><h3>Ubuntu, Debian, Mint</h3><p>Download the <a data-asset=".deb" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.deb</a> and open it in your software installer, or run <code>sudo apt install ./Schedulr_*_amd64.deb</code>.</p></div>
-        <div class="card"><h3>Fedora, openSUSE</h3><p>Download the <a data-asset=".rpm" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.rpm</a> and run <code>sudo dnf install ./Schedulr-*.rpm</code>.</p></div>
-        <div class="card"><h3>Any other Linux</h3><p>Download the <a data-asset=".AppImage" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">AppImage</a>, make it runnable with <code>chmod +x</code>, then double-click it.</p></div>
-      </div>
-      <p class="small" style="color:#d6e2d6">Once installed, Schedulr updates itself. <a href="https://github.com/Juneil-reedz/Schedulr/releases">All versions and release notes</a>.</p>
-    </div>
-  </section>
-
-  <footer>
-    <a href="https://github.com/Juneil-reedz/Schedulr/blob/main/PRIVACY.md">Privacy policy</a>
-    <a href="https://github.com/Juneil-reedz/Schedulr/releases">Releases</a>
-    <a href="https://github.com/Juneil-reedz/Schedulr">Source code</a>
-    <p>Made with care by Juneil-reedz.</p>
-  </footer>
+      <a href="#themes">Themes</a>
+      <a href="#pip">Meet Pip</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <a class="btn primary small" href="#download"><svg><use href="#i-down"/></svg><span>Download</span></a>
+  </div>
 </div>
 
+<header class="hero" id="top">
+  <div class="blob" style="width:520px;height:520px;background:#f1c766;left:-160px;top:-60px"></div>
+  <div class="blob" style="width:480px;height:480px;background:#e58a7c;right:-140px;top:120px"></div>
+  <div class="blob" style="width:420px;height:420px;background:#a9c2a4;left:30%;top:640px"></div>
+  <div class="wrap">
+    <a class="pill" href="#pip"><b>NEW</b> Meet Pip, your royal little herald</a>
+    <h1>Plan your days, let them <em>bloom.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 60 4, 120 4, 170 10 S 260 18, 296 6" fill="none" stroke="#e5a72e" stroke-width="7" stroke-linecap="round"/></svg></em></h1>
+    <p class="lead">Schedulr is a free desktop planner for events, meetings, tasks, notes and reminders, shaped from warm painted clay. No account, no cloud, no tracking. Everything stays on your own computer.</p>
+    <div class="buttons">
+      <a class="btn primary" id="hero-dl" href="#download"><svg><use href="#i-win"/></svg><span id="hero-dl-label">Download for Windows</span></a>
+      <a class="btn light" href="#features">See what it does</a>
+    </div>
+    <ul class="ticks">
+      <li><svg><use href="#i-check"/></svg>Free forever</li>
+      <li><svg><use href="#i-check"/></svg>Works offline</li>
+      <li><svg><use href="#i-check"/></svg>Windows and Linux</li>
+      <li><svg><use href="#i-check"/></svg><span id="ver">Updates itself</span></li>
+    </ul>
+
+    <div class="stage">
+      <img class="pip" src="img/pip.webp" alt="Pip, a white bunny with a golden crown">
+      <div class="chip a"><div class="ic t-terra"><svg><use href="#i-bell"/></svg></div><div><strong>Stand-up in 15 min</strong><span>Snooze, skip or done</span></div></div>
+      <div class="chip b"><div class="ic t-forest"><svg><use href="#i-shield"/></svg></div><div><strong>Saved on this laptop</strong><span>Backed up every day</span></div></div>
+      <div class="chip c"><div class="ic t-mari"><svg><use href="#i-tasks"/></svg></div><div><strong>3 of 4 done today</strong><span>One deadline this week</span></div></div>
+      <div class="window" id="window"><img src="img/dashboard.webp" alt="The Schedulr dashboard with a painted doorway picture, a clock, reminders, a calendar and focus modes" width="1600" height="1000"></div>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span>Events <svg><use href="#bloom"/></svg> Meetings <svg><use href="#bloom"/></svg> Tasks <svg><use href="#bloom"/></svg> Reminders <svg><use href="#bloom"/></svg> Notes <svg><use href="#bloom"/></svg> Focus modes <svg><use href="#bloom"/></svg> Five themes <svg><use href="#bloom"/></svg> Daily backups <svg><use href="#bloom"/></svg></span>
+    <span>Events <svg><use href="#bloom"/></svg> Meetings <svg><use href="#bloom"/></svg> Tasks <svg><use href="#bloom"/></svg> Reminders <svg><use href="#bloom"/></svg> Notes <svg><use href="#bloom"/></svg> Focus modes <svg><use href="#bloom"/></svg> Five themes <svg><use href="#bloom"/></svg> Daily backups <svg><use href="#bloom"/></svg></span>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Everything in one place</span>
+      <h2>A planner that feels handmade.</h2>
+      <p>Every card is shaped like soft clay, every corner has a painted flower, and everything you need for the day sits on one calm board.</p>
+    </div>
+    <div class="bento">
+      <article class="card big span-4 reveal">
+        <div>
+          <div class="tile t-mari"><svg><use href="#i-cal"/></svg></div>
+          <h3>Your whole month at a glance</h3>
+          <p>Month, week, day and agenda views. Drag an event to move it, double-click a day to add one, and repeat anything daily, weekly or monthly. Schedulr warns you when two things overlap.</p>
+        </div>
+        <div class="shot"><img src="img/calendar.webp" alt="The calendar page in month view"></div>
+      </article>
+      <article class="card dark span-2 reveal">
+        <div class="tile t-terra"><svg><use href="#i-bell"/></svg></div>
+        <h3>Reminders that arrive</h3>
+        <p>They keep coming from the system tray. Anything missed while the laptop slept is waiting when you come back.</p>
+        <div class="reminder"><div class="ic"><svg><use href="#i-bell"/></svg></div><div>Design review<small>in 10 minutes</small></div></div>
+      </article>
+      <article class="card span-2 reveal">
+        <div class="tile t-sage"><svg><use href="#i-users"/></svg></div>
+        <h3>Meetings</h3>
+        <p>Keep the agenda, the people and the link together. Join with one click, or copy it to Google Calendar if you like.</p>
+      </article>
+      <article class="card span-2 reveal">
+        <div class="tile t-rose"><svg><use href="#i-tasks"/></svg></div>
+        <h3>Tasks</h3>
+        <p>Add one, set a due date, and watch overdue and coming-up tasks sort themselves.</p>
+      </article>
+      <article class="card span-2 reveal">
+        <div class="tile t-terra"><svg><use href="#i-note"/></svg></div>
+        <h3>Notepad</h3>
+        <p>A quiet place for ideas, lists and favourite quotes, right beside your schedule.</p>
+      </article>
+      <article class="card span-3 reveal">
+        <div class="tile t-forest"><svg><use href="#i-moon"/></svg></div>
+        <h3>Focus modes</h3>
+        <p>Quiet everything you don't need right now. Work hides personal plans, Personal does the opposite, and Sleep dims the screen.</p>
+        <div class="modes"><span>Do not disturb</span><span class="on">Work</span><span>Personal</span><span>Sleep</span></div>
+      </article>
+      <article class="card warm span-3 reveal">
+        <div class="tile t-mari"><svg><use href="#i-box"/></svg></div>
+        <h3>Backups, without thinking</h3>
+        <p>A backup every day, plus any you make yourself. Move to a new laptop with one file, or export to JSON and calendar (.ics) files.</p>
+        <svg class="deco" style="right:-34px;bottom:-56px;width:150px;height:150px;opacity:.9"><use href="#bloom"/></svg>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="themes">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Make it yours</span>
+      <h2>Five glazes, one calm planner.</h2>
+      <p>Pick the colours that suit your mood, add your own picture, and choose a layout. Click a theme to see it.</p>
+    </div>
+    <div class="themes reveal">
+      <div class="swatches" role="group" aria-label="Themes">
+        <button class="swatch" aria-pressed="true" data-shot="dashboard" data-bg="#efe4d3"><span class="dots"><i style="background:#f2e9db"></i><i style="background:#bb6545"></i><i style="background:#e5a72e"></i><i style="background:#234b38"></i></span><span><strong>Marigold</strong><span>Warm plaster and terracotta</span></span></button>
+        <button class="swatch" aria-pressed="false" data-shot="talavera" data-bg="#e3e8ec"><span class="dots"><i style="background:#eef0f0"></i><i style="background:#2f5d9e"></i><i style="background:#e3b23c"></i><i style="background:#1f3a5f"></i></span><span><strong>Talavera</strong><span>White glaze with cobalt</span></span></button>
+        <button class="swatch" aria-pressed="false" data-shot="seaglass" data-bg="#e1eae2"><span class="dots"><i style="background:#e9efe9"></i><i style="background:#d9705a"></i><i style="background:#e9b949"></i><i style="background:#1f5c5a"></i></span><span><strong>Sea glass</strong><span>Soft mint, coral and teal</span></span></button>
+        <button class="swatch" aria-pressed="false" data-shot="desertrose" data-bg="#efe0da"><span class="dots"><i style="background:#f4e7e2"></i><i style="background:#b5566a"></i><i style="background:#d9a441"></i><i style="background:#4d5a36"></i></span><span><strong>Desert rose</strong><span>Blush clay, berry and olive</span></span></button>
+        <button class="swatch" aria-pressed="false" data-shot="night" data-bg="#d9d3c4"><span class="dots"><i style="background:#151d19"></i><i style="background:#e38c64"></i><i style="background:#e8b54a"></i><i style="background:#c9dfc2"></i></span><span><strong>Night garden</strong><span>Dark clay for the evening</span></span></button>
+      </div>
+      <div class="screen">
+        <div class="frame">
+          <img class="on" data-name="dashboard" src="img/dashboard.webp" alt="Schedulr in the Marigold theme" loading="lazy">
+          <img data-name="talavera" src="img/talavera.webp" alt="Schedulr in the Talavera theme" loading="lazy">
+          <img data-name="seaglass" src="img/seaglass.webp" alt="Schedulr in the Sea glass theme" loading="lazy">
+          <img data-name="desertrose" src="img/desertrose.webp" alt="Schedulr in the Desert rose theme" loading="lazy">
+          <img data-name="night" src="img/night.webp" alt="Schedulr in the Night garden theme" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pip">
+  <div class="wrap pip-sec">
+    <div class="pip-stage reveal">
+      <div class="disc"></div>
+      <svg class="deco" style="left:6%;top:12%;width:70px;height:70px"><use href="#bloom"/></svg>
+      <svg class="deco" style="right:10%;bottom:10%;width:46px;height:46px"><use href="#bloom"/></svg>
+      <svg class="deco" style="left:14%;bottom:14%;width:34px;height:56px;transform:rotate(-30deg)"><use href="#leaf"/></svg>
+      <div class="bubble" id="bubble"><small>Pip, royal herald</small><span id="line">Good morning, Ma'am! The kingdom is awake. The coffee, less so.</span></div>
+      <img src="img/pip.webp" alt="Pip the bunny, wearing a golden crown and a red cape" loading="lazy">
+    </div>
+    <div class="pip-copy reveal">
+      <span class="eyebrow">Your little companion</span>
+      <h2>Meet Pip, your royal herald.</h2>
+      <p>Pip is a tiny crowned bunny who hops along the tops of your cards, greets you by the time of day, and announces what's coming up, with a little royal drama.</p>
+      <ul class="facts">
+        <li><span class="tile t-terra"><svg><use href="#i-voice"/></svg></span><span><strong>Ten voice styles</strong><span>Pip reads your day out loud using your computer's own voices. Mute any time.</span></span></li>
+        <li><span class="tile t-mari"><svg><use href="#i-crown"/></svg></span><span><strong>Always polite</strong><span>Pip calls you Ma'am or Sir, and keeps things light.</span></span></li>
+        <li><span class="tile t-sage"><svg><use href="#i-spark"/></svg></span><span><strong>Draggable and playful</strong><span>Pick Pip up and drop it anywhere. It will find its way back to the cards.</span></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <div class="band reveal">
+      <svg class="deco" style="right:-40px;top:-40px;width:240px;height:240px;opacity:.18"><use href="#bloom"/></svg>
+      <svg class="deco" style="right:120px;bottom:-30px;width:120px;height:120px;opacity:.12"><use href="#bloom"/></svg>
+      <span class="eyebrow">Private by design</span>
+      <h2>Your planner never leaves your laptop.</h2>
+      <p>No sign-up, no servers, nobody reading over your shoulder. Schedulr only goes online for the few things you choose, like checking for updates or the weather.</p>
+      <div class="grid3">
+        <div class="mini"><strong>No account</strong><span>Open it and start planning. There's nothing to sign up for.</span></div>
+        <div class="mini"><strong>No tracking</strong><span>No analytics, no ads, and no data sold or shared.</span></div>
+        <div class="mini"><strong>Works offline</strong><span>Everything is saved on your computer, in a file you control.</span></div>
+      </div>
+      <a class="btn marigold" href="privacy.html"><svg><use href="#i-shield"/></svg>Read the privacy policy</a>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Free download</span>
+      <h2>Bring a little bloom to your desk.</h2>
+      <p id="dl-sub">Free for Windows 10 and 11, and 64-bit Linux. Once installed, Schedulr updates itself.</p>
+    </div>
+    <div class="dl">
+      <article class="os feature reveal" id="os-win">
+        <header><span class="tile t-terra"><svg><use href="#i-win"/></svg></span><h3>Windows</h3></header>
+        <p>For Windows 10 and 11. Download the installer and double-click it. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</p>
+        <div class="row">
+          <a class="btn primary" data-asset="x64-setup.exe" href="https://github.com/Juneil-reedz/Schedulr/releases/latest"><svg><use href="#i-down"/></svg>Installer (.exe)</a>
+          <a class="btn light" data-asset=".msi" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.msi</a>
+        </div>
+      </article>
+      <article class="os reveal" id="os-linux">
+        <header><span class="tile t-forest"><svg><use href="#i-term"/></svg></span><h3>Linux</h3></header>
+        <p>For 64-bit Linux. Use the <b>.deb</b> on Ubuntu, Debian or Mint, the <b>.rpm</b> on Fedora or openSUSE, and the <b>AppImage</b> anywhere else (make it runnable with <code>chmod +x</code>).</p>
+        <div class="row">
+          <a class="btn light" data-asset=".deb" href="https://github.com/Juneil-reedz/Schedulr/releases/latest"><svg><use href="#i-down"/></svg>.deb</a>
+          <a class="btn light" data-asset=".rpm" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.rpm</a>
+          <a class="btn light" data-asset=".AppImage" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">AppImage</a>
+        </div>
+      </article>
+    </div>
+    <p class="note">Looking for an older version? <a href="https://github.com/Juneil-reedz/Schedulr/releases">See every release and what changed</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="#top"><img src="icon.png" alt="">Schedulr</a>
+      <small>Made with care by an independent developer.</small>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#download">Download</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://github.com/Juneil-reedz/Schedulr/releases">Releases</a>
+    </nav>
+  </div>
+</footer>
+
 <script>
-  // Point the download links straight at the newest release's files. If this fails, they open the release page.
-  fetch("https://api.github.com/repos/Juneil-reedz/Schedulr/releases/latest")
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(rel => {
-      const find = end => (rel.assets || []).find(a => a.name.endsWith(end));
-      const exe = find("x64-setup.exe");
-      if (exe) document.getElementById("win").href = exe.browser_download_url;
-      document.querySelectorAll("[data-asset]").forEach(a => {
-        const f = find(a.dataset.asset);
-        if (f) a.href = f.browser_download_url;
-      });
-      if (rel.tag_name) document.getElementById("version").textContent =
-        "Version " + rel.tag_name.replace(/^v/, "") + ". Free for Windows 10 and 11, and 64-bit Linux.";
-    })
-    .catch(() => {});
+  const REL = "https://api.github.com/repos/Juneil-reedz/Schedulr/releases/latest";
+  const ua = navigator.userAgent;
+  const isLinux = /Linux/.test(ua) && !/Android/.test(ua);
+  const isMac = /Mac/.test(ua) && !/iPhone|iPad/.test(ua);
+  const hero = document.getElementById("hero-dl");
+  const label = document.getElementById("hero-dl-label");
+  if (isLinux) { label.textContent = "Download for Linux"; hero.querySelector("use").setAttribute("href", "#i-term"); document.getElementById("os-linux").classList.add("feature"); document.getElementById("os-win").classList.remove("feature"); }
+  if (isMac) { label.textContent = "Get Schedulr for Windows or Linux"; }
+
+  // Link every button straight to the newest release's files. Without the API they open the release page.
+  fetch(REL).then(r => r.ok ? r.json() : Promise.reject()).then(rel => {
+    const find = end => (rel.assets || []).find(a => a.name.endsWith(end));
+    document.querySelectorAll("[data-asset]").forEach(a => { const f = find(a.dataset.asset); if (f) a.href = f.browser_download_url; });
+    const main = find(isLinux ? ".AppImage" : "x64-setup.exe");
+    if (main && !isMac) hero.href = main.browser_download_url;
+    if (rel.tag_name) {
+      const v = rel.tag_name.replace(/^v/, "");
+      document.getElementById("ver").textContent = "Version " + v;
+      document.getElementById("dl-sub").textContent = "Version " + v + ", free for Windows 10 and 11, and 64-bit Linux. Once installed, Schedulr updates itself.";
+    }
+  }).catch(() => {});
+
+  // The hero window straightens as you scroll.
+  const win = document.getElementById("window");
+  const tilt = () => { const t = Math.min(1, window.scrollY / 420); win.style.transform = `rotateX(${9 * (1 - t)}deg) scale(${.96 + .04 * t})`; };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { addEventListener("scroll", tilt, { passive: true }); tilt(); }
+
+  // Reveal sections as they come into view.
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 80 + "ms"; io.observe(el); });
+
+  // Theme switcher.
+  const sec = document.getElementById("themes");
+  sec.style.transition = "background-color .6s";
+  document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".swatch").forEach(x => x.setAttribute("aria-pressed", x === b));
+    document.querySelectorAll(".screen img").forEach(img => img.classList.toggle("on", img.dataset.name === b.dataset.shot));
+    sec.style.backgroundColor = b.dataset.bg;
+  }));
+
+  // Pip's lines, as written in the app.
+  const lines = [
+    "Good morning, Ma'am! The kingdom is awake. The coffee, less so.",
+    "Heads up, Sir! Design review in 10 minutes. Do try to look surprised.",
+    "An empty calendar, Ma'am. I shall nap in solidarity.",
+    "Also, 2 tasks overdue, Sir. The peasants are restless.",
+    "Welcome back, Ma'am. Nothing exploded while you were away. Mostly.",
+    "It's time, Sir: stand-up. Off you go, crown first.",
+  ];
+  let li = 0; const bubble = document.getElementById("bubble"), line = document.getElementById("line");
+  setInterval(() => { bubble.classList.add("out"); setTimeout(() => { li = (li + 1) % lines.length; line.textContent = lines[li]; bubble.classList.remove("out"); }, 350); }, 4200);
 </script>
 </body>
 </html>

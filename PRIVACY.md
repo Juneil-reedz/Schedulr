@@ -53,9 +53,13 @@ Feedback messages arrive in the developer's email inbox. They are used only to a
 - Weather, feedback and the Google Calendar copy are optional; if you do not use them, Schedulr sends nothing for them.
 - To ask about, or have deleted, any feedback you sent, email areedzgonzales@gmail.com.
 
+## This website
+
+The Schedulr website is hosted on GitHub Pages, so GitHub receives your IP address and basic technical details when you visit, under its privacy statement above. To show the newest version and link straight to its downloads, the page asks GitHub's public API for the latest release. The website uses no cookies, analytics or tracking, and its fonts and pictures are served from the site itself.
+
 ## Changes to this policy
 
-If this policy changes, the new version will be published at this same address with a new effective date.
+If this policy changes, the new version will be published on the Schedulr website (https://juneil-reedz.github.io/Schedulr/privacy.html) and in this file with a new effective date.
 
 ## Contact
 
