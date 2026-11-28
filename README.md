@@ -1,5 +1,7 @@
 # Schedulr
 
+**Website:** https://juneil-reedz.github.io/Schedulr/
+
 A local-first Windows desktop planner for events, meetings, tasks and reminders, in a handcrafted floral clay style.
 
 Built with Tauri 2, Next.js (static export), React, TypeScript, Tailwind CSS, Radix primitives styled in the shadcn pattern, Motion, and SQLite (rusqlite, compiled in).
