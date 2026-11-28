@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedulr: a local-first desktop planner</title>
+<meta name="description" content="Schedulr keeps your events, meetings, tasks, notes and reminders on your own computer, in a handcrafted floral clay design. Free for Windows and Linux.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --plaster: #efe3d1; --cream: #f6ecdd; --cream-deep: #eadac4;
+    --terracotta: #bb6545; --terracotta-deep: #9c4f33;
+    --marigold: #e5a72e; --forest: #234b38; --ink: #392c24; --muted: #6e5a4b;
+    --raise: inset 2px 3px 1px rgb(255 255 255 / .55), inset -3px -6px 10px rgb(80 50 30 / .12), 0 10px 24px -12px rgb(80 50 30 / .35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: Figtree, system-ui, sans-serif; color: var(--ink); background: var(--plaster); line-height: 1.6; }
+  a { color: var(--terracotta-deep); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.15; color: var(--forest); }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: "Young Serif", serif; font-size: 1.35rem; color: var(--forest); text-decoration: none; }
+  .brand img { width: 40px; height: 40px; }
+  nav .links a { margin-left: 20px; text-decoration: none; font-weight: 600; color: var(--ink); }
+  nav .links a:hover { color: var(--terracotta); }
+
+  .hero { display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; padding: 48px 0 72px; }
+  .hero h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); margin: 0 0 16px; }
+  .hero p.lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+  .hero-art { justify-self: center; width: min(320px, 70vw); aspect-ratio: 1; border-radius: 44px; background: var(--cream); box-shadow: var(--raise); display: grid; place-items: center; }
+  .hero-art img { width: 72%; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font-weight: 700; text-decoration: none; box-shadow: var(--raise); transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--terracotta); color: #fff8ef; }
+  .btn.secondary { background: var(--cream); color: var(--forest); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .small { font-size: .9rem; color: var(--muted); margin-top: 14px; }
+
+  section { padding: 56px 0; }
+  section h2 { font-size: 2.1rem; margin: 0 0 28px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid.two { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) { .grid, .grid.two { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .grid, .grid.two { grid-template-columns: 1fr; } }
+  .card { background: var(--cream); border-radius: 28px; padding: 24px; box-shadow: var(--raise); }
+  .card h3 { margin: 0 0 8px; font-size: 1.25rem; }
+  .card p { margin: 0; color: var(--muted); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-bottom: 12px; }
+
+  .band { background: var(--forest); color: var(--cream); border-radius: 36px; padding: 44px; }
+  .band h2 { color: var(--cream); }
+  .band .card { background: #2e5a45; box-shadow: none; }
+  .band .card h3 { color: var(--cream); }
+  .band .card p { color: #d6e2d6; }
+  .band code { background: rgb(0 0 0 / .25); padding: 2px 6px; border-radius: 6px; font-size: .9em; }
+  .band a { color: var(--marigold); }
+
+  footer { padding: 40px 0 56px; text-align: center; color: var(--muted); font-size: .95rem; }
+  footer a { margin: 0 10px; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; text-align: center; padding-top: 24px; }
+    .hero p.lead { margin-left: auto; margin-right: auto; }
+    .buttons { justify-content: center; }
+    .hero-art { order: -1; width: 200px; }
+    nav .links { display: none; }
+    .band { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="icon.png" alt="">Schedulr</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/Juneil-reedz/Schedulr/blob/main/PRIVACY.md">Privacy</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Your days, planned on your own computer.</h1>
+      <p class="lead">Schedulr is a free desktop planner for events, meetings, tasks, notes and reminders, in a handcrafted floral clay design. No account and no cloud. Everything stays on your laptop.</p>
+      <div class="buttons">
+        <a class="btn primary" id="win" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">Download for Windows</a>
+        <a class="btn secondary" href="#download">Linux and other files</a>
+      </div>
+      <p class="small" id="version">Free for Windows 10 and 11, and 64-bit Linux.</p>
+    </div>
+    <div class="hero-art"><img src="icon.png" alt="The Schedulr icon"></div>
+  </header>
+
+  <section id="features">
+    <h2>Everything in one calm place</h2>
+    <div class="grid">
+      <div class="card"><span class="dot" style="background:var(--terracotta)"></span><h3>Events and meetings</h3><p>A calendar, a day agenda and one-click links to join your meetings.</p></div>
+      <div class="card"><span class="dot" style="background:var(--marigold)"></span><h3>Reminders that arrive</h3><p>Notifications keep coming from the system tray. Anything missed while the laptop was off is listed when you come back.</p></div>
+      <div class="card"><span class="dot" style="background:var(--forest)"></span><h3>Tasks and notes</h3><p>A task list and a notepad sit beside your schedule, so nothing gets lost.</p></div>
+      <div class="card"><span class="dot" style="background:#7e9bb8"></span><h3>Meet Pip</h3><p>A little animated bunny walks along your cards and reads your reminders out loud.</p></div>
+      <div class="card"><span class="dot" style="background:#d98c6c"></span><h3>Themes and focus modes</h3><p>Pick a look you like, and use Work, Personal, Do not disturb or Sleep to quiet what you don't need.</p></div>
+      <div class="card"><span class="dot" style="background:#3d6a52"></span><h3>Private by design</h3><p>Your data is saved on your computer, with daily backups. No accounts, analytics or tracking.</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="band">
+      <h2>Download Schedulr</h2>
+      <div class="grid two">
+        <div class="card"><h3>Windows 10 and 11</h3><p>Download the <a data-asset="x64-setup.exe" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">installer (.exe)</a> and double-click it. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Prefer Windows Installer? Use the <a data-asset=".msi" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.msi</a>.</p></div>
+        <div class="card"><h3>Ubuntu, Debian, Mint</h3><p>Download the <a data-asset=".deb" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.deb</a> and open it in your software installer, or run <code>sudo apt install ./Schedulr_*_amd64.deb</code>.</p></div>
+        <div class="card"><h3>Fedora, openSUSE</h3><p>Download the <a data-asset=".rpm" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">.rpm</a> and run <code>sudo dnf install ./Schedulr-*.rpm</code>.</p></div>
+        <div class="card"><h3>Any other Linux</h3><p>Download the <a data-asset=".AppImage" href="https://github.com/Juneil-reedz/Schedulr/releases/latest">AppImage</a>, make it runnable with <code>chmod +x</code>, then double-click it.</p></div>
+      </div>
+      <p class="small" style="color:#d6e2d6">Once installed, Schedulr updates itself. <a href="https://github.com/Juneil-reedz/Schedulr/releases">All versions and release notes</a>.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/Juneil-reedz/Schedulr/blob/main/PRIVACY.md">Privacy policy</a>
+    <a href="https://github.com/Juneil-reedz/Schedulr/releases">Releases</a>
+    <a href="https://github.com/Juneil-reedz/Schedulr">Source code</a>
+    <p>Made with care by Juneil-reedz.</p>
+  </footer>
+</div>
+
+<script>
+  // Point the download links straight at the newest release's files. If this fails, they open the release page.
+  fetch("https://api.github.com/repos/Juneil-reedz/Schedulr/releases/latest")
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      const find = end => (rel.assets || []).find(a => a.name.endsWith(end));
+      const exe = find("x64-setup.exe");
+      if (exe) document.getElementById("win").href = exe.browser_download_url;
+      document.querySelectorAll("[data-asset]").forEach(a => {
+        const f = find(a.dataset.asset);
+        if (f) a.href = f.browser_download_url;
+      });
+      if (rel.tag_name) document.getElementById("version").textContent =
+        "Version " + rel.tag_name.replace(/^v/, "") + ". Free for Windows 10 and 11, and 64-bit Linux.";
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
