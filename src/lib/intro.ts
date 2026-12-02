@@ -23,6 +23,6 @@ export function setIntroEnabled(on: boolean) {
 }
 
 export const useIntro = create<{ done: boolean; finish: () => void }>((set) => ({
-  done: typeof window === "undefined" ? true : !introEnabled(),
+  done: false,
   finish: () => set({ done: true }),
 }));

@@ -6,7 +6,7 @@
 import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from "motion/react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/store";
-import { useIntro } from "@/lib/intro";
+import { introEnabled, useIntro } from "@/lib/intro";
 
 const MIN_MS = 2600;
 const NAME = "Schedulr";
@@ -102,22 +102,28 @@ export function Intro() {
   const bootError = useApp((s) => s.bootError);
   const name = useApp((s) => (s.settings.profile?.name ?? "").trim().split(/\s+/)[0] ?? "");
   const still = !!useReducedMotion();
+  const [mounted, setMounted] = useState(false);
   const [minPassed, setMinPassed] = useState(false);
   const [now] = useState(() => new Date());
 
   useEffect(() => {
-    if (done) return;
+    if (!introEnabled()) finish();
+    setMounted(true);
+  }, [finish]);
+
+  useEffect(() => {
+    if (!mounted || done) return;
     const t = setTimeout(() => setMinPassed(true), still ? 900 : MIN_MS);
     return () => clearTimeout(t);
-  }, [done, still]);
+  }, [mounted, done, still]);
 
   // Leave once the planner is ready and the moment has played, or on any click or key.
   useEffect(() => {
-    if (done) return;
+    if (!mounted || done) return;
     if ((ready || bootError) && minPassed) finish();
-  }, [done, ready, bootError, minPassed, finish]);
+  }, [mounted, done, ready, bootError, minPassed, finish]);
   useEffect(() => {
-    if (done) return;
+    if (!mounted || done) return;
     const skip = () => (ready || bootError ? finish() : setMinPassed(true));
     window.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
@@ -125,13 +131,13 @@ export function Intro() {
       window.removeEventListener("pointerdown", skip);
       window.removeEventListener("keydown", skip);
     };
-  }, [done, ready, bootError, finish]);
+  }, [mounted, done, ready, bootError, finish]);
 
   const date = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(now);
 
   return (
     <AnimatePresence>
-      {!done && (
+      {mounted && !done && (
         <motion.div
           key="intro"
           className="intro fixed inset-0 z-[80] grid cursor-pointer place-items-center overflow-hidden"
