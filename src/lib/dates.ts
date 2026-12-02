@@ -74,3 +74,13 @@ export function minutesLabel(m: number) {
 export function dayOfYear(d = new Date()) {
   return Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 86400000);
 }
+export function dateColorStyle(color: string | undefined) {
+  if (!color || !/^#[\da-f]{6}$/i.test(color)) return undefined;
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const [red, green, blue] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255].map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  return { backgroundColor: color, color: luminance >= 0.179 ? "#000000" : "#ffffff" };
+}

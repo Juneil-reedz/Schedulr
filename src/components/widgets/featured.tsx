@@ -1,6 +1,7 @@
 "use client";
 import { format, isSameDay } from "date-fns";
 import { ImagePlus, MapPin, Video } from "@/components/icons";
+import type { CSSProperties } from "react";
 import { PaintedDoorway } from "../botanicals";
 import { Button, Help, cn } from "../ui";
 import { pickImage } from "@/lib/api";
@@ -27,13 +28,14 @@ export function useFeatured() {
 }
 
 /** The painted frame on its own: the event's picture, your chosen picture, or the painting. */
-export function FeaturedFrame({ className }: { className?: string }) {
+export function FeaturedFrame({ className, style }: { className?: string; style?: CSSProperties }) {
   const occ = useFeatured();
   const fallbackImage = useApp((s) => s.settings.featuredImage);
   const setSetting = useApp((s) => s.setSetting);
   const fail = useApp((s) => s.fail);
   const toast = useApp((s) => s.toast);
   const src = useFileSrc(occ?.event.imagePath || fallbackImage);
+  const customPicture = !!style?.backgroundImage;
 
   async function changePicture() {
     try {
@@ -56,13 +58,16 @@ export function FeaturedFrame({ className }: { className?: string }) {
         >
           <div
             className="absolute inset-[3.2%] overflow-hidden bg-marigold"
-            style={{ maskImage: INNER, WebkitMaskImage: INNER, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }}
+            style={{ maskImage: INNER, WebkitMaskImage: INNER, maskSize: "100% 100%", WebkitMaskSize: "100% 100%", ...style }}
           >
-            {src ? (
+            {customPicture ? null : src ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={src} alt="" className="h-full w-full object-cover" />
             ) : (
               <PaintedDoorway className="h-full w-full" />
+            )}
+            {!customPicture && style?.backgroundColor && (
+              <div aria-hidden className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundColor: style.backgroundColor }} />
             )}
           </div>
         </div>

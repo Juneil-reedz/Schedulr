@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const out = path.join(root, "preview-dist");
+const out = process.env.PREVIEW_OUT ? path.resolve(process.env.PREVIEW_OUT) : path.join(root, "preview-dist");
 mkdirSync(out, { recursive: true });
 
 execSync(`npx @tailwindcss/cli -i src/app/globals.css -o ${out}/tw.css --minify`, { cwd: root, stdio: "inherit" });

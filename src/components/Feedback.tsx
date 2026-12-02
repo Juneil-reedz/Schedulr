@@ -4,6 +4,7 @@ import { Mail, MessageSquareHeart, Send } from "@/components/icons";
 import { Button, Field, Input, Modal, Segmented, Textarea, Toggle } from "./ui";
 import { openUrl } from "@/lib/api";
 import { useApp } from "@/lib/store";
+import { capitalizeSentences } from "@/lib/text";
 
 /** Feedback goes to the developer. With a Web3Forms key (added when the app is built)
     it is sent straight from the app; otherwise it opens a ready-written email. */
@@ -103,7 +104,8 @@ export function FeedbackForm({ onSent }: { onSent?: () => void }) {
           id={`${uid}-message`}
           required
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => setMessage(capitalizeSentences(e.target.value))}
+          autoCapitalize="sentences"
           placeholder={kind === "problem" ? "What happened, and what did you expect?" : "Tell me what you think."}
           className="min-h-[130px]"
         />

@@ -1,4 +1,13 @@
-A local-first planner for events, meetings, tasks, notes and reminders, in a floral clay design. Everything stays on your own laptop.
+A local-first planner for events, meetings, tasks, habits, budgets, notes and reminders, in a floral clay design. Planner data is saved on your own computer.
+
+## What's new in 1.3.0
+
+- **Budget** has monthly spending limits in Philippine pesos, editable expense entries, and totals for spending, remaining funds, and over-budget amounts.
+- **Habits** gives each habit its own card. Check off days, review Monday–Sunday weeks, and see the current streak.
+- **Task cards** have custom titles, due dates, priorities, categories, and notes. Add checklist items directly inside the card. Completed items stay visible with a strike-through.
+- **Event and meeting checklists** can be added to, checked off, shown, or hidden directly from saved cards in the Events and All saved Meetings lists.
+- **Calendar dates** can use full-cell colors, background photos, and an emoji dragged in from the calendar toolbar.
+- **Card customization** includes drag-to-reorder controls, colors, and background photos. The desktop sidebar is taller, with more space between navigation buttons.
 
 ## Install on Windows 10 or 11
 

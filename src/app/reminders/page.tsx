@@ -2,6 +2,7 @@
 import { BellRing, Moon } from "@/components/icons";
 import Link from "next/link";
 import { PageHeader } from "@/components/Shell";
+import { CardGrid, CustomCard } from "@/components/CustomCard";
 import { Button, SectionTitle, cn } from "@/components/ui";
 import { ReminderIcon, statusLine, useReminderActions, useReminderList } from "@/components/widgets/reminder";
 import { api } from "@/lib/api";
@@ -68,15 +69,18 @@ export default function RemindersPage() {
           <BellRing size={17} /> Send a test notification
         </Button>
       </PageHeader>
+      <CardGrid className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
       {quiet && (
+        <CustomCard view="reminders" id="quiet" label="Quiet mode" defaultSpan={3}>
         <p className="clay shape-c mb-5 flex items-center gap-3 px-6 py-4 text-base text-ink" style={{ ["--clay-fill" as string]: "var(--sage-soft)" }}>
           <Moon size={18} aria-hidden /> {focus?.sleep ? "Sleep" : "Do not disturb"} is on, so reminders are collected here without a notification.{" "}
           <Link href="/" className="font-semibold underline underline-offset-4">
             Change it on the dashboard
           </Link>
         </p>
+        </CustomCard>
       )}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <CustomCard view="reminders" id="attention" label="Needs you" defaultSpan={2}>
         <section className="clay shape-a px-6 py-5">
           <SectionTitle>Needs you</SectionTitle>
           {attention.length === 0 ? (
@@ -89,6 +93,8 @@ export default function RemindersPage() {
             </ul>
           )}
         </section>
+        </CustomCard>
+        <CustomCard view="reminders" id="upcoming" label="Coming up this week">
         <section className="clay shape-b px-6 py-5">
           <SectionTitle>Coming up this week</SectionTitle>
           {groups.size === 0 && <p className="mt-2 text-muted">No reminders in the next seven days.</p>}
@@ -103,7 +109,8 @@ export default function RemindersPage() {
             </div>
           ))}
         </section>
-      </div>
+        </CustomCard>
+      </CardGrid>
       <p className="mt-6 max-w-[70ch] text-sm text-muted">
         {desktop
           ? "Reminders keep working while Schedulr runs in the system tray, even with this window closed. They cannot arrive while the laptop is shut down or asleep. Anything that came due then is listed above as missed."

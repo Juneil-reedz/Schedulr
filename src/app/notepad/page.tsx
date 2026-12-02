@@ -3,10 +3,12 @@ import { format } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NotebookPen, Pin, PinOff, Plus, Search, Trash2 } from "@/components/icons";
 import { PageHeader } from "@/components/Shell";
+import { CardGrid, CustomCard } from "@/components/CustomCard";
 import { Button, Input, cn } from "@/components/ui";
 import { api, confirmAsk, errorText } from "@/lib/api";
 import { fmtTime, parse, relDay } from "@/lib/dates";
 import { useApp } from "@/lib/store";
+import { capitalizeSentences } from "@/lib/text";
 import type { Note } from "@/lib/types";
 
 const blank = (): Note => ({ id: "", kind: "note", body: "", author: "", pinned: false, createdAt: "", updatedAt: "" });
@@ -131,9 +133,10 @@ export default function NotepadPage() {
         </Button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <CardGrid className="grid grid-cols-1 gap-6 lg:flex">
+        <CustomCard view="notepad" id="notes" label="Notes list" className="lg:w-[320px] lg:shrink-0">
         <aside className="clay shape-a flex max-h-[calc(100dvh-260px)] min-h-[260px] flex-col px-4 py-4">
-          <label className="relative">
+          <label className="relative mr-14">
             <span className="sr-only">Search notes</span>
             <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" className="pl-10" />
@@ -163,9 +166,11 @@ export default function NotepadPage() {
             })}
           </ul>
         </aside>
+        </CustomCard>
 
+        <CustomCard view="notepad" id="editor" label="Note editor" className="lg:flex-1">
         <section aria-label="Note" className="clay shape-b flex min-h-[calc(100dvh-260px)] flex-col overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line py-3 pl-5 pr-20">
             <NotebookPen size={18} className="text-terracotta" aria-hidden />
             <p className="text-sm text-muted" role="status" aria-live="polite">
               {statusText}
@@ -187,14 +192,16 @@ export default function NotepadPage() {
             id="notepad-body"
             ref={area}
             value={current.body}
-            onChange={(e) => onType(e.target.value)}
+            onChange={(e) => onType(capitalizeSentences(e.target.value))}
             onBlur={flush}
             placeholder="Write here. The first line becomes the note’s name."
             spellCheck
+            autoCapitalize="sentences"
             className="notepad soft-scroll min-h-[360px] w-full flex-1 resize-none bg-transparent px-7 py-4 text-md text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-forest/30"
           />
         </section>
-      </div>
+        </CustomCard>
+      </CardGrid>
     </>
   );
 }

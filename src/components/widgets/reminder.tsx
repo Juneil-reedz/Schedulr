@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AlarmClock, Bell, BellOff, CalendarClock, Check, ChevronLeft, ChevronRight, ListChecks, TriangleAlert } from "@/components/icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button, Help, cn } from "../ui";
 import { api } from "@/lib/api";
 import { countdown, fmtTime, parse, relDay } from "@/lib/dates";
@@ -67,7 +67,7 @@ export function ReminderIcon({ it, className }: { it: ReminderItem; className?: 
 }
 
 /** The compact, player-like reminder card. */
-export function ReminderPlayer({ className }: { className?: string }) {
+export function ReminderPlayer({ className, style }: { className?: string; style?: CSSProperties }) {
   const { all, attention } = useReminderList();
   const [i, setI] = useState(0);
   const now = useNow(15_000);
@@ -89,7 +89,7 @@ export function ReminderPlayer({ className }: { className?: string }) {
   const color = cat(it?.categoryId)?.color ?? "var(--terracotta)";
 
   return (
-    <section aria-labelledby="rem-h" className={cn("clay shape-c clay-lift flex flex-col px-5 pb-4 pt-4", className)}>
+    <section aria-labelledby="rem-h" className={cn("clay shape-c clay-lift flex flex-col px-5 pb-4 pt-4", className)} style={style}>
       <div className="flex items-center justify-between">
         <h2 id="rem-h" className="flex items-center gap-2 text-md font-semibold text-forest">
           <Bell size={17} aria-hidden /> Reminders

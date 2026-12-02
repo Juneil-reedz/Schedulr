@@ -142,6 +142,14 @@ pub fn migrate(conn: &Connection) -> Res<()> {
         }
         conn.execute_batch("PRAGMA user_version = 1").map_err(err)?;
     }
+    if v < 2 {
+        conn.execute_batch("ALTER TABLE events ADD COLUMN checklist TEXT NOT NULL DEFAULT '[]'; PRAGMA user_version = 2").map_err(err)?;
+    }
+    if v < 3 {
+        let tx = conn.unchecked_transaction().map_err(err)?;
+        tx.execute_batch("ALTER TABLE tasks ADD COLUMN list_name TEXT; PRAGMA user_version = 3").map_err(err)?;
+        tx.commit().map_err(err)?;
+    }
     Ok(())
 }
 
@@ -161,6 +169,14 @@ pub struct Category {
 pub struct Participant {
     pub name: String,
     pub email: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChecklistItem {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -217,6 +233,7 @@ pub struct Event {
     pub meeting_url: String,
     pub participants: Vec<Participant>,
     pub agenda: String,
+    pub checklist: Vec<ChecklistItem>,
     pub recur: Recurrence,
     pub important: bool,
     pub image_path: Option<String>,
@@ -257,6 +274,7 @@ pub struct Task {
     pub title: String,
     pub notes: String,
     pub category_id: Option<String>,
+    pub list_name: Option<String>,
     pub due: Option<String>,
     pub priority: i64,
     pub done: bool,
@@ -339,7 +357,7 @@ pub fn focus(conn: &Connection) -> Focus {
 
 // ---------- events ----------
 
-const EVENT_COLS: &str = "id,kind,title,description,category_id,start,end,all_day,location_type,location,meeting_url,participants,agenda,recur_freq,recur_interval,recur_weekdays,recur_until,recur_count,important,image_path,created_at,updated_at";
+const EVENT_COLS: &str = "id,kind,title,description,category_id,start,end,all_day,location_type,location,meeting_url,participants,agenda,recur_freq,recur_interval,recur_weekdays,recur_until,recur_count,important,image_path,created_at,updated_at,checklist";
 
 fn row_event(r: &Row) -> rusqlite::Result<Event> {
     let participants: String = r.get(11)?;
@@ -370,6 +388,7 @@ fn row_event(r: &Row) -> rusqlite::Result<Event> {
         reminders: vec![],
         created_at: r.get(20)?,
         updated_at: r.get(21)?,
+        checklist: serde_json::from_str(&r.get::<_, String>(22)?).unwrap_or_default(),
     })
 }
 
@@ -433,6 +452,13 @@ pub fn save_event(conn: &Connection, mut ev: Event) -> Res<Event> {
     if ev.recur.freq.is_empty() {
         ev.recur.freq = "none".into();
     }
+    ev.checklist.retain(|item| !item.text.trim().is_empty());
+    for item in ev.checklist.iter_mut() {
+        item.text = item.text.trim().to_string();
+        if item.id.is_empty() {
+            item.id = new_id();
+        }
+    }
     let is_new = ev.id.is_empty() || conn.query_row("SELECT 1 FROM events WHERE id=?1", [&ev.id], |_| Ok(())).optional().map_err(err)?.is_none();
     if ev.id.is_empty() {
         ev.id = new_id();
@@ -445,19 +471,21 @@ pub fn save_event(conn: &Connection, mut ev: Event) -> Res<Event> {
     let until = ev.recur.until.clone().filter(|u| !u.is_empty());
     conn.execute(
         &format!(
-            "INSERT INTO events({EVENT_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)
+            "INSERT INTO events({EVENT_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)
              ON CONFLICT(id) DO UPDATE SET kind=excluded.kind,title=excluded.title,description=excluded.description,
              category_id=excluded.category_id,start=excluded.start,end=excluded.end,all_day=excluded.all_day,
              location_type=excluded.location_type,location=excluded.location,meeting_url=excluded.meeting_url,
              participants=excluded.participants,agenda=excluded.agenda,recur_freq=excluded.recur_freq,
              recur_interval=excluded.recur_interval,recur_weekdays=excluded.recur_weekdays,recur_until=excluded.recur_until,
-             recur_count=excluded.recur_count,important=excluded.important,image_path=excluded.image_path,updated_at=excluded.updated_at"
+              recur_count=excluded.recur_count,important=excluded.important,image_path=excluded.image_path,
+              updated_at=excluded.updated_at,checklist=excluded.checklist"
         ),
         params![
             ev.id, ev.kind, ev.title.trim(), ev.description, ev.category_id, ev.start, ev.end, ev.all_day as i64,
             ev.location_type, ev.location, ev.meeting_url, serde_json::to_string(&ev.participants).map_err(err)?,
             ev.agenda, ev.recur.freq, ev.recur.interval.max(1) as i64, weekdays, until,
-            ev.recur.count.map(|c| c as i64), ev.important as i64, ev.image_path, ev.created_at, ev.updated_at
+            ev.recur.count.map(|c| c as i64), ev.important as i64, ev.image_path, ev.created_at, ev.updated_at,
+            serde_json::to_string(&ev.checklist).map_err(err)?
         ],
     )
     .map_err(err)?;
@@ -488,6 +516,10 @@ pub fn duplicate_event(conn: &Connection, id: &str) -> Res<Event> {
     let mut ev = get_event(conn, id)?;
     ev.id = String::new();
     ev.title = format!("{} (copy)", ev.title);
+    for item in ev.checklist.iter_mut() {
+        item.id = new_id();
+        item.done = false;
+    }
     for r in ev.reminders.iter_mut() {
         r.id.clear();
     }
@@ -619,7 +651,7 @@ pub fn next_featured(conn: &Connection, now: NaiveDateTime) -> Res<Option<Occurr
 
 // ---------- tasks ----------
 
-const TASK_COLS: &str = "id,title,notes,category_id,due,priority,done,done_at,event_id,recur_freq,recur_interval,remind_offset,created_at,updated_at";
+const TASK_COLS: &str = "id,title,notes,category_id,due,priority,done,done_at,event_id,recur_freq,recur_interval,remind_offset,created_at,updated_at,list_name";
 
 fn row_task(r: &Row) -> rusqlite::Result<Task> {
     Ok(Task {
@@ -636,6 +668,7 @@ fn row_task(r: &Row) -> rusqlite::Result<Task> {
         remind_offset: r.get(11)?,
         created_at: r.get(12)?,
         updated_at: r.get(13)?,
+        list_name: r.get(14)?,
     })
 }
 
@@ -679,15 +712,16 @@ pub fn save_task(conn: &Connection, mut t: Task) -> Res<Task> {
     t.updated_at = now;
     conn.execute(
         &format!(
-            "INSERT INTO tasks({TASK_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
+            "INSERT INTO tasks({TASK_COLS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
              ON CONFLICT(id) DO UPDATE SET title=excluded.title,notes=excluded.notes,category_id=excluded.category_id,
              due=excluded.due,priority=excluded.priority,done=excluded.done,done_at=excluded.done_at,event_id=excluded.event_id,
              recur_freq=excluded.recur_freq,recur_interval=excluded.recur_interval,remind_offset=excluded.remind_offset,
-             updated_at=excluded.updated_at"
+             updated_at=excluded.updated_at,list_name=excluded.list_name"
         ),
         params![
             t.id, t.title.trim(), t.notes, t.category_id, t.due, t.priority.clamp(0, 3), t.done as i64, t.done_at,
-            t.event_id, t.recur.freq, t.recur.interval.max(1) as i64, t.remind_offset, t.created_at, t.updated_at
+            t.event_id, t.recur.freq, t.recur.interval.max(1) as i64, t.remind_offset, t.created_at, t.updated_at,
+            t.list_name.as_deref().map(str::trim).filter(|name| !name.is_empty())
         ],
     )
     .map_err(err)?;
@@ -720,6 +754,27 @@ pub fn delete_task(conn: &Connection, id: &str) -> Res<()> {
     conn.execute("DELETE FROM tasks WHERE id=?1", [id]).map_err(err)?;
     conn.execute("DELETE FROM reminder_log WHERE source_id=?1 AND status NOT IN ('fired','missed')", [id]).map_err(err)?;
     Ok(())
+}
+
+pub fn delete_task_list(conn: &Connection, name: &str) -> Res<serde_json::Map<String, Value>> {
+    let tx = conn.unchecked_transaction().map_err(err)?;
+    for task in tasks(&tx)? {
+        let list = task.list_name.as_deref().map(str::trim).filter(|list| !list.is_empty()).unwrap_or("To do");
+        if list == name {
+            delete_task(&tx, &task.id)?;
+        }
+    }
+    if let Some(Value::Array(mut names)) = get_setting(&tx, "taskListNames") {
+        names.retain(|entry| entry.as_str() != Some(name));
+        set_setting(&tx, "taskListNames", &Value::Array(names))?;
+    }
+    if let Some(Value::Object(mut details)) = get_setting(&tx, "taskListDetails") {
+        details.remove(name);
+        set_setting(&tx, "taskListDetails", &Value::Object(details))?;
+    }
+    let settings = all_settings(&tx)?;
+    tx.commit().map_err(err)?;
+    Ok(settings)
 }
 
 // ---------- notes ----------
@@ -803,11 +858,28 @@ pub mod tests {
     }
 
     #[test]
+    fn migrates_existing_events_for_checklists() {
+        let c = Connection::open_in_memory().unwrap();
+        configure(&c).unwrap();
+        c.execute_batch(SCHEMA_V1).unwrap();
+        c.execute_batch("PRAGMA user_version = 1").unwrap();
+        migrate(&c).unwrap();
+        let has_checklist: bool = c
+            .prepare("PRAGMA table_info(events)")
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(1))
+            .unwrap()
+            .any(|name| matches!(name, Ok(name) if name == "checklist"));
+        assert!(has_checklist);
+    }
+
+    #[test]
     fn save_and_reload_event_with_reminders() {
         let c = mem();
         let mut e = event("Design review", "2026-08-15T10:00", "2026-08-15T11:00");
         e.kind = "meeting".into();
         e.participants = vec![Participant { name: "Ana".into(), email: "ana@example.com".into() }];
+        e.checklist = vec![ChecklistItem { id: "item-1".into(), text: "Send brief".into(), done: true }];
         e.reminders = vec![
             ReminderSpec { offset_minutes: Some(15), ..Default::default() },
             ReminderSpec { offset_minutes: Some(15), ..Default::default() },
@@ -817,6 +889,7 @@ pub mod tests {
         let back = get_event(&c, &saved.id).unwrap();
         assert_eq!(back.kind, "meeting");
         assert_eq!(back.participants.len(), 1);
+        assert_eq!(back.checklist, vec![ChecklistItem { id: "item-1".into(), text: "Send brief".into(), done: true }]);
         assert_eq!(back.reminders.len(), 2, "duplicate reminders are dropped");
         assert_eq!(back.reminders[0].offset_minutes, Some(1440));
     }
@@ -865,12 +938,16 @@ pub mod tests {
         let c = mem();
         let mut m = event("Budget sync", "2026-08-15T10:00", "2026-08-15T11:00");
         m.participants = vec![Participant { name: "Marisol".into(), email: String::new() }];
+        m.checklist = vec![ChecklistItem { id: "original".into(), text: "Prepare figures".into(), done: true }];
         let m = save_event(&c, m).unwrap();
         assert_eq!(search_events(&c, "marisol", None, None).unwrap().len(), 1);
         assert_eq!(search_events(&c, "budget", Some("personal"), None).unwrap().len(), 0);
         let copy = duplicate_event(&c, &m.id).unwrap();
         assert_ne!(copy.id, m.id);
         assert_eq!(copy.title, "Budget sync (copy)");
+        assert_eq!(copy.checklist[0].text, "Prepare figures");
+        assert_ne!(copy.checklist[0].id, "original");
+        assert!(!copy.checklist[0].done);
         delete_event(&c, &m.id).unwrap();
         assert_eq!(all_events(&c).unwrap().len(), 1);
     }
@@ -892,8 +969,10 @@ pub mod tests {
         assert!(!t.done);
         assert!(parse_dt(t.due.as_deref().unwrap()).unwrap() > Local::now().naive_local());
         assert!(t.done_at.is_some());
-        let once = save_task(&c, Task { title: "File taxes".into(), ..Default::default() }).unwrap();
-        assert!(set_task_done(&c, &once.id, true).unwrap().done);
+        let once = save_task(&c, Task { title: "Buy milk".into(), list_name: Some(" Grocery ".into()), ..Default::default() }).unwrap();
+        let completed = set_task_done(&c, &once.id, true).unwrap();
+        assert!(completed.done);
+        assert_eq!(completed.list_name.as_deref(), Some("Grocery"));
     }
 
     #[test]

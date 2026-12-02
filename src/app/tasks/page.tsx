@@ -1,16 +1,22 @@
 "use client";
-import { isBefore, isSameDay, startOfDay } from "date-fns";
-import { Check, Link2, Plus, Repeat, TriangleAlert } from "@/components/icons";
-import { useState } from "react";
+import { isBefore, startOfDay } from "date-fns";
+import { Check, Ellipsis, Link2, Plus, Repeat, Trash2, TriangleAlert } from "@/components/icons";
+import { useRef, useState, type FormEvent } from "react";
+import { ChecklistPanel } from "@/components/ChecklistPanel";
+import { CardGrid, CustomCard } from "@/components/CustomCard";
 import { PageHeader } from "@/components/Shell";
-import { PRIORITIES } from "@/components/TaskDialog";
-import { Button, Input, Select, SectionTitle, cn } from "@/components/ui";
+import { blankTask, PRIORITIES } from "@/components/TaskDialog";
+import { Button, Field, Input, Modal, SectionTitle, Select, Textarea, cn } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmtTime, isDateOnly, parse, relDay } from "@/lib/dates";
 import { useApp, useCategory, useVisible } from "@/lib/store";
-import type { Task } from "@/lib/types";
+import { capitalizeFirst } from "@/lib/text";
+import type { Task, TaskListDetails } from "@/lib/types";
 
 const PRIORITY_COLOR = ["var(--sage-soft)", "var(--cream-deep)", "var(--marigold-soft)", "var(--terracotta-soft)"];
+const DEFAULT_LIST = "To do";
+const EMPTY_DETAILS: TaskListDetails = { due: "", categoryId: "", priority: 1, notes: "" };
+type QuickTaskFields = Pick<Task, "title" | "listName">;
 
 function TaskRow({ t }: { t: Task }) {
   const h24 = useApp((s) => s.settings.clock24h ?? false);
@@ -22,6 +28,7 @@ function TaskRow({ t }: { t: Task }) {
   const cat = useCategory()(t.categoryId);
   const due = t.due ? parse(t.due) : null;
   const overdue = !t.done && due && (isDateOnly(t.due!) ? isBefore(due, startOfDay(new Date())) : due < new Date());
+  const hasDetails = Boolean(t.notes.trim() || t.due || t.categoryId || t.eventId || t.recur.freq !== "none" || t.priority !== 1 || t.remindOffset !== null);
   async function toggle() {
     try {
       const after = await api.setTaskDone(t.id, !t.done);
@@ -44,9 +51,9 @@ function TaskRow({ t }: { t: Task }) {
       >
         {t.done && <Check size={17} strokeWidth={3} />}
       </button>
-      <button type="button" onClick={() => openTask(t)} className="min-w-0 flex-1 text-left">
+      <div className="min-w-0 flex-1">
         <p className={cn("truncate text-md text-ink", t.done && "text-muted line-through decoration-terracotta/50")}>{t.title}</p>
-        <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+        {(due || cat || t.recur.freq !== "none" || t.eventId) && <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
           {due && (
             <span className={cn(overdue && "font-semibold text-terracotta")}>
               {overdue && <TriangleAlert size={13} className="mr-1 inline -translate-y-px" aria-hidden />}
@@ -70,47 +77,88 @@ function TaskRow({ t }: { t: Task }) {
               <Link2 size={12} aria-hidden /> Linked to an event
             </span>
           )}
-        </p>
-      </button>
-      <span className="hidden rounded-full px-2.5 py-0.5 text-xs font-semibold text-ink sm:inline" style={{ background: PRIORITY_COLOR[t.priority] }}>
+        </p>}
+      </div>
+      {t.priority !== 1 && <span className="hidden rounded-full px-2.5 py-0.5 text-xs font-semibold text-ink sm:inline" style={{ background: PRIORITY_COLOR[t.priority] }}>
         {PRIORITIES[t.priority]}
-      </span>
+      </span>}
+      {hasDetails && <Button tone="ghost" size="iconSm" className="shrink-0" onClick={() => openTask(t)} aria-label={`Edit details for ${t.title}`} title="Edit item details">
+        <Ellipsis size={18} aria-hidden />
+      </Button>}
     </li>
+  );
+}
+
+function ListQuickAdd({ name, save }: {
+  name: string;
+  save: (fields: QuickTaskFields, onSaved: () => void) => Promise<void>;
+}) {
+  const [title, setTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = capitalizeFirst(title.trim());
+    if (!text || saving) return;
+    setSaving(true);
+    try {
+      await save({ title: text, listName: name }, () => setTitle(""));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <Input
+        aria-label={`New to-do item in ${name}`}
+        placeholder="Add a to-do item"
+        className="min-w-0 flex-1"
+        value={title}
+        readOnly={saving}
+        onChange={(event) => setTitle(capitalizeFirst(event.target.value))}
+        autoCapitalize="sentences"
+      />
+      <Button type="submit" tone="forest" size="sm" disabled={saving || !title.trim()} aria-label={`Add item to ${name}`}>Add item</Button>
+    </form>
   );
 }
 
 export default function TasksPage() {
   const tasks = useApp((s) => s.tasks);
+  const categories = useApp((s) => s.categories);
+  const savedListNames = useApp((s) => s.settings.taskListNames);
+  const savedDetails = useApp((s) => s.settings.taskListDetails);
+  const setSetting = useApp((s) => s.setSetting);
   const refreshTasks = useApp((s) => s.refreshTasks);
   const bump = useApp((s) => s.bump);
-  const openTask = useApp((s) => s.openTask);
   const fail = useApp((s) => s.fail);
   const visible = useVisible();
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState("");
-  const [priority, setPriority] = useState("1");
-  const [showDone, setShowDone] = useState(false);
+  const [editor, setEditor] = useState<{ name: string; details: TaskListDetails; existing: boolean } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
 
-  const mine = tasks.filter((t) => visible(t.categoryId));
-  const open = mine.filter((t) => !t.done);
-  const today = new Date();
-  const isOver = (t: Task) => !!t.due && (isDateOnly(t.due) ? isBefore(parse(t.due), startOfDay(today)) : parse(t.due) < today);
-  const overdue = open.filter(isOver);
-  const todays = open.filter((t) => !isOver(t) && t.due && isSameDay(parse(t.due), today));
-  const later = open.filter((t) => !isOver(t) && t.due && !isSameDay(parse(t.due), today));
-  const someday = open.filter((t) => !t.due);
-  const done = mine.filter((t) => t.done);
+  const tasksByList = new Map<string, Task[]>();
+  for (const name of savedListNames ?? []) tasksByList.set(name, []);
+  for (const name of Object.keys(savedDetails ?? {})) {
+    if (!tasksByList.has(name)) tasksByList.set(name, []);
+  }
+  const visibleTasks = tasks.filter((task) => visible(task.categoryId));
+  for (const task of visibleTasks) {
+    const name = task.listName?.trim() || DEFAULT_LIST;
+    const list = tasksByList.get(name);
+    if (list) list.push(task);
+    else tasksByList.set(name, [task]);
+  }
+  const listNames = [...tasksByList.keys()].sort((a, b) => a.localeCompare(b));
 
-  async function quickAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim()) return;
+  async function saveQuickTask(fields: QuickTaskFields, onSaved: () => void) {
     try {
-      await api.saveTask({
-        id: "", title, notes: "", categoryId: null, due: due || null, priority: Number(priority), done: false, doneAt: null, eventId: null,
-        recur: { freq: "none", interval: 1, weekdays: [], until: null, count: null }, remindOffset: null, createdAt: "", updatedAt: "",
-      });
-      setTitle("");
-      setDue("");
+      await api.saveTask({ ...blankTask(), ...fields });
+      onSaved();
       await refreshTasks();
       bump();
     } catch (x) {
@@ -118,69 +166,145 @@ export default function TasksPage() {
     }
   }
 
-  const group = (name: string, list: Task[], tone?: string) =>
-    list.length > 0 && (
+  const nameTaken = (name: string) => listNames.some((existing) => existing.toLowerCase() === name.toLowerCase());
+  const getDetails = (name: string) =>
+    savedDetails && Object.prototype.hasOwnProperty.call(savedDetails, name) ? savedDetails[name] : EMPTY_DETAILS;
+
+  async function saveList(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editor || creatingRef.current) return;
+    const name = editor.name.trim();
+    if (!name || (!editor.existing && nameTaken(name))) return;
+    creatingRef.current = true;
+    setCreating(true);
+    try {
+      const saved = useApp.getState().settings.taskListDetails;
+      await setSetting("taskListDetails", { ...saved, [name]: { ...editor.details, notes: editor.details.notes.trim() } });
+      setEditor(null);
+    } catch (error) {
+      fail(error);
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
+    }
+  }
+
+  async function deleteList() {
+    if (deleteTarget === null || deletingRef.current) return;
+    deletingRef.current = true;
+    setDeleting(true);
+    try {
+      const { taskListNames, taskListDetails } = await api.deleteTaskList(deleteTarget);
+      useApp.setState((state) => ({ settings: { ...state.settings, taskListNames, taskListDetails } }));
+      setDeleteTarget(null);
+      await refreshTasks();
+      bump();
+    } catch (error) {
+      fail(error);
+    } finally {
+      deletingRef.current = false;
+      setDeleting(false);
+    }
+  }
+
+  const renderList = (name: string) => {
+    const tasks = tasksByList.get(name)!;
+    tasks.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    const completed = tasks.filter((task) => task.done).length;
+    const details = getDetails(name);
+    const category = categories.find((item) => item.id === details.categoryId);
+
+    return (
+      <CustomCard key={name} view="tasks" id={`list-${name}`} label={name}>
       <section className="clay shape-a px-6 py-5">
-        <SectionTitle className={tone}>
-          {name} <span className="num text-md text-muted">{list.length}</span>
-        </SectionTitle>
-        <ul className="mt-1 divide-y divide-line">
-          {list.map((t) => (
-            <TaskRow key={t.id} t={t} />
-          ))}
-        </ul>
+        <div className="flex items-start justify-between gap-2 pr-16">
+          <SectionTitle className="min-w-0 break-words">{name}</SectionTitle>
+          <div className="flex shrink-0 gap-1">
+            <Button tone="ghost" size="iconSm" aria-label={`Edit task card ${name}`} onClick={() => setEditor({ name, details, existing: true })}>
+              <Ellipsis size={18} aria-hidden />
+            </Button>
+            <Button tone="danger" size="iconSm" aria-label={`Delete task card ${name}`} title="Delete task card" onClick={() => setDeleteTarget(name)}>
+              <Trash2 size={17} aria-hidden />
+            </Button>
+          </div>
+        </div>
+        {(details.due || category || details.priority !== 1) && (
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
+            {details.due && <span>Due {relDay(parse(details.due))}</span>}
+            {category && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: category.color }} />{category.name}</span>}
+            {details.priority !== 1 && <span>{PRIORITIES[details.priority]} priority</span>}
+          </div>
+        )}
+        {details.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{details.notes}</p>}
+        <ChecklistPanel title={name} completed={completed} total={tasks.length}>
+          {tasks.length > 0 && (
+            <ul className="mt-1 divide-y divide-line">
+              {tasks.map((task) => <TaskRow key={task.id} t={task} />)}
+            </ul>
+          )}
+          <ListQuickAdd name={name} save={saveQuickTask} />
+        </ChecklistPanel>
       </section>
+      </CustomCard>
     );
+  };
 
   return (
     <>
-      <PageHeader title="Tasks" help={<><p>Your to-do list, grouped by when each task is due. Overdue tasks come first.</p><p>Tick the circle to complete a task. A repeating task moves on to its next date. Press T anywhere to add a task.</p></>}>
-        <Button tone="primary" onClick={() => openTask()}>
-          <Plus size={18} /> New task
-        </Button>
+      <PageHeader title="Tasks" help={<p>Create a task with a title and optional details, then add to-do items in its checklist.</p>}>
+        <Button tone="primary" onClick={() => setEditor({ name: "", details: EMPTY_DETAILS, existing: false })}><Plus size={18} /> New task</Button>
       </PageHeader>
-      <form onSubmit={quickAdd} className="clay shape-b mb-6 flex flex-wrap items-center gap-2 px-4 py-3">
-        <label className="min-w-[220px] flex-1">
-          <span className="sr-only">Task</span>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task and press Enter" />
-        </label>
-        <label>
-          <span className="sr-only">Due date</span>
-          <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="w-[170px]" />
-        </label>
-        <label>
-          <span className="sr-only">Priority</span>
-          <Select value={priority} onChange={(e) => setPriority(e.target.value)} className="w-[130px]">
-            {PRIORITIES.map((p, i) => (
-              <option key={p} value={i}>
-                {p}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <Button type="submit" tone="forest" disabled={!title.trim()}>
-          Add
-        </Button>
-      </form>
-      {open.length === 0 && (
-        <div className="clay shape-b mb-6 px-7 py-6">
-          <p className="text-lg font-semibold">Nothing to do</p>
-          <p className="text-muted">Add a task above, or press T anywhere.</p>
-        </div>
+      {listNames.length > 0 ? (
+        <CardGrid className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+          {listNames.map(renderList)}
+        </CardGrid>
+      ) : (
+        <CardGrid className="flex flex-col"><CustomCard view="tasks" id="empty" label="Task notices"><section className="clay shape-a px-6 py-5">
+          <SectionTitle>No task cards yet</SectionTitle>
+          <p className="mt-1 text-muted">Select New task to create a card, then add items to its checklist.</p>
+        </section></CustomCard></CardGrid>
       )}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {group("Overdue", overdue, "text-terracotta")}
-        {group("Today", todays)}
-        {group("Coming up", later)}
-        {group("No date", someday)}
-      </div>
-      {done.length > 0 && (
-        <div className="mt-6">
-          <Button tone="ghost" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
-            {showDone ? "Hide" : "Show"} completed ({done.length})
-          </Button>
-          {showDone && <div className="mt-3">{group("Completed", done)}</div>}
-        </div>
+      {editor && (
+        <Modal open onOpenChange={(open) => { if (!open && !creatingRef.current) setEditor(null); }} title={editor.existing ? "Edit task card" : "New task"}>
+          <form onSubmit={saveList} className="grid gap-4">
+            <fieldset className="grid gap-4 sm:grid-cols-2" disabled={creating}>
+              <Field label="Due date" htmlFor="task-card-due">
+                <Input id="task-card-due" type="date" value={editor.details.due} onChange={(e) => setEditor({ ...editor, details: { ...editor.details, due: e.target.value } })} />
+              </Field>
+              <Field label="Priority" htmlFor="task-card-priority">
+                <Select id="task-card-priority" value={editor.details.priority} onChange={(e) => setEditor({ ...editor, details: { ...editor.details, priority: Number(e.target.value) } })}>
+                  {PRIORITIES.map((priority, index) => <option key={priority} value={index}>{priority}</option>)}
+                </Select>
+              </Field>
+              <Field label="Category" htmlFor="task-card-category" className="sm:col-span-2">
+                <Select id="task-card-category" value={editor.details.categoryId} onChange={(e) => setEditor({ ...editor, details: { ...editor.details, categoryId: e.target.value } })}>
+                  <option value="">No category</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                </Select>
+              </Field>
+              <Field label="Notes" htmlFor="task-card-notes" className="sm:col-span-2">
+                <Textarea id="task-card-notes" value={editor.details.notes} onChange={(e) => setEditor({ ...editor, details: { ...editor.details, notes: e.target.value } })} />
+              </Field>
+            </fieldset>
+            <Field label="Task title" htmlFor="task-card-title">
+              <Input id="task-card-title" value={editor.name} onChange={(e) => setEditor({ ...editor, name: e.target.value })} placeholder="Grocery" required readOnly={editor.existing || creating} />
+            </Field>
+            {!editor.existing && nameTaken(editor.name.trim()) && <p role="status" className="text-sm text-muted">A task with that title already exists.</p>}
+            <Button type="submit" tone="forest" className="justify-self-end" disabled={creating || !editor.name.trim() || (!editor.existing && nameTaken(editor.name.trim()))}>
+              {editor.existing ? "Save details" : "Create task"}
+            </Button>
+          </form>
+        </Modal>
+      )}
+      {deleteTarget !== null && (
+        <Modal open onOpenChange={(open) => { if (!open && !deletingRef.current) setDeleteTarget(null); }} title="Delete task card"
+          footer={<>
+            <Button tone="ghost" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button tone="danger" disabled={deleting} onClick={() => void deleteList()}>{deleting ? "Deleting…" : "Delete task card"}</Button>
+          </>}
+        >
+          <p className="text-ink">Delete “{deleteTarget}” and all its checklist items?</p>
+        </Modal>
       )}
     </>
   );

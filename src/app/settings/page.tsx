@@ -2,6 +2,7 @@
 import { format } from "date-fns";
 import { Archive, Download, FolderOpen, ImagePlus, Link2, RotateCcw, Search } from "@/components/icons";
 import { useEffect, useState } from "react";
+import { CardGrid, CustomCard } from "@/components/CustomCard";
 import { PageHeader } from "@/components/Shell";
 import { Button, Field, Input, Segmented, Select, SectionTitle, Toggle } from "@/components/ui";
 import { api, autostart, confirmAsk, errorText, openPath, openUrl, pickBackupFile, pickImage, revealPath, isLinux, systemName } from "@/lib/api";
@@ -51,6 +52,7 @@ function Weather() {
     }
   }
   return (
+    <CustomCard view="settings" id="weather" label="Weather">
     <section id="weather" className="clay shape-b px-6 py-5">
       <SectionTitle>Weather</SectionTitle>
       <p className="mt-1 max-w-[60ch] text-sm text-muted">Uses the free Open-Meteo service. Only the place you choose is sent. When you are offline the last reading is shown with its time.</p>
@@ -93,6 +95,7 @@ function Weather() {
         </>
       )}
     </section>
+    </CustomCard>
   );
 }
 
@@ -120,6 +123,7 @@ function Data() {
     }
   }
   return (
+    <CustomCard view="settings" id="data" label="Data">
     <section className="clay shape-a px-6 py-5">
       <SectionTitle>Your data</SectionTitle>
       <p className="mt-1 max-w-[62ch] text-sm text-muted">
@@ -196,6 +200,7 @@ function Data() {
         </details>
       )}
     </section>
+    </CustomCard>
   );
 }
 
@@ -209,6 +214,7 @@ function Integrations() {
   const [accounts, setAccounts] = useState<string[] | null>(null);
   const ready = !!cfg?.apiKey;
   return (
+    <CustomCard view="settings" id="integrations" label="Integrations">
     <section className="clay shape-c px-6 py-5">
       <SectionTitle>Connected calendars</SectionTitle>
       <p className="mt-1 max-w-[62ch] text-sm text-muted">
@@ -273,6 +279,7 @@ function Integrations() {
         </div>
       )}
     </section>
+    </CustomCard>
   );
 }
 
@@ -304,13 +311,16 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" help={<p>Your profile and theme, reminders and startup, weather, pictures, backups and exports, and the optional connection to other calendars.</p>} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="flex flex-col gap-6">
+        <CardGrid className="flex flex-col gap-6">
+          <CustomCard view="settings" id="profile" label="Profile">
           <section className="clay shape-b px-6 py-5">
             <SectionTitle>Profile</SectionTitle>
             <div className="mt-3">
               <ProfileForm />
             </div>
           </section>
+          </CustomCard>
+          <CustomCard view="settings" id="theme" label="Theme">
           <section className="clay shape-c @container px-6 py-5">
             <SectionTitle>Theme</SectionTitle>
             <p className="mt-1 text-sm text-muted">Changes how everything looks, straight away. Your pages, buttons and data stay the same. The palette button in the top bar switches too.</p>
@@ -336,17 +346,23 @@ export default function SettingsPage() {
               <BackdropPicker />
             </div>
           </section>
+          </CustomCard>
+          <CustomCard view="settings" id="layout" label="Layout">
           <section className="clay shape-b @container px-6 py-5">
             <SectionTitle>Layout</SectionTitle>
             <p className="mb-4 mt-1 text-sm text-muted">Arranges the pages differently. Every page, button and feature stays the same. On a narrow window the menu always sits at the bottom.</p>
             <LayoutPicker />
           </section>
+          </CustomCard>
+          <CustomCard view="settings" id="companion" label="Pip, your royal herald">
           <section className="clay shape-a @container px-6 py-5">
             <SectionTitle>Pip, your royal herald</SectionTitle>
             <div className="mt-1">
               <CompanionSettingsPanel />
             </div>
           </section>
+          </CustomCard>
+          <CustomCard view="settings" id="reminders" label="Reminders and startup">
           <section className="clay shape-a px-6 py-5">
             <SectionTitle>Reminders and startup</SectionTitle>
             <Row title="Keep running in the tray when closed" hint="Reminders keep coming while the window is closed. Quit from the tray icon.">
@@ -411,7 +427,9 @@ export default function SettingsPage() {
               </Button>
             </Row>
           </section>
+          </CustomCard>
           <Weather />
+          <CustomCard view="settings" id="pictures" label="Pictures">
           <section className="clay shape-c px-6 py-5">
             <SectionTitle>Pictures</SectionTitle>
             <Row title="Dashboard picture" hint="Shown in the wavy frame when the featured event has no picture of its own.">
@@ -439,23 +457,28 @@ export default function SettingsPage() {
               </div>
             </Row>
           </section>
-        </div>
-        <div className="flex flex-col gap-6">
+          </CustomCard>
+        </CardGrid>
+        <CardGrid className="flex flex-col gap-6">
+          <CustomCard view="settings" id="updates" label="Updates">
           <section className="clay shape-a px-6 py-5">
             <SectionTitle>Updates</SectionTitle>
             <div className="mt-3">
               <UpdatesPanel />
             </div>
           </section>
+          </CustomCard>
+          <CustomCard view="settings" id="feedback" label="Feedback">
           <section className="clay shape-c px-6 py-5">
             <SectionTitle>Feedback</SectionTitle>
             <p className="mb-4 mt-1 text-sm text-muted">Found a problem, or have an idea? It goes straight to the developer. The speech-bubble button in the top bar opens this too.</p>
             <FeedbackForm />
           </section>
+          </CustomCard>
           <Data />
           <Integrations />
           <p className="px-2 text-xs text-muted">{desktop ? `Schedulr ${version}` : "Browser preview. Install the desktop app to save your data."}</p>
-        </div>
+        </CardGrid>
       </div>
     </>
   );

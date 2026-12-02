@@ -198,6 +198,13 @@ fn delete_task(state: State<AppState>, id: String) -> Res<()> {
 }
 
 #[tauri::command]
+fn delete_task_list(state: State<AppState>, name: String) -> Res<serde_json::Map<String, Value>> {
+    let settings = store::delete_task_list(&*state.db()?, &name)?;
+    state.nudge();
+    Ok(settings)
+}
+
+#[tauri::command]
 fn notes(state: State<AppState>) -> Res<Vec<store::Note>> {
     store::notes(&*state.db()?)
 }
@@ -514,7 +521,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             bootstrap, occurrences, search_events, get_event, save_event, duplicate_event, delete_event, move_event,
-            find_conflicts, featured, tasks, save_task, set_task_done, delete_task, notes, save_note, delete_note,
+            find_conflicts, featured, tasks, save_task, set_task_done, delete_task, delete_task_list, notes, save_note, delete_note,
             set_setting, reminder_feed, snooze_reminder, dismiss_reminder, complete_reminder, battery, backup_now,
             list_backups, restore_backup, export_json, export_ics, import_attachment, test_notification,
             tts_voices, tts_render

@@ -2,6 +2,7 @@
 export const ROUTES: Record<string, string> = {
   "/": "dashboard", "/calendar/": "calendar", "/events/": "events", "/meetings/": "meetings",
   "/reminders/": "reminders", "/tasks/": "tasks", "/notepad/": "notepad", "/settings/": "preferences",
+  "/budget/": "budget", "/habits/": "habits",
 };
 export function toHash(href: string) {
   const path = href.split("#")[0] || "/";

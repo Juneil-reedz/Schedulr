@@ -41,6 +41,7 @@ export const api = {
   saveTask: (task: Task) => call<Task>("save_task", { task }),
   setTaskDone: (id: string, done: boolean) => call<Task>("set_task_done", { id, done }),
   deleteTask: (id: string) => call<void>("delete_task", { id }),
+  deleteTaskList: (name: string) => call<Settings>("delete_task_list", { name }),
   notes: () => call<Note[]>("notes"),
   saveNote: (note: Note) => call<Note>("save_note", { note }),
   deleteNote: (id: string) => call<void>("delete_note", { id }),

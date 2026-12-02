@@ -1,1 +1,6 @@
-- Fixed a startup display error caused by the opening animation loading differently between the app and its interface.
+- Set monthly budgets in Philippine pesos, log and edit expenses, and see how much is left.
+- Track daily habits in separate cards with Monday–Sunday history and current streaks.
+- Create named task cards with a due date, priority, category, notes, and an inline checklist.
+- Add, check off, and show or hide checklist items directly on saved event and meeting cards.
+- Personalize calendar dates with full-box colors, background photos, and drag-and-drop emojis.
+- Reorder cards with the drag grip, customize their backgrounds, and use a roomier desktop sidebar.

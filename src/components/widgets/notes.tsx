@@ -1,12 +1,13 @@
 "use client";
 import { ImagePlus, Pencil, Pin, PinOff, Quote, RefreshCw, Trash2 } from "@/components/icons";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { FloralVine, PottedBloom } from "../botanicals";
 import { Button, Field, Help, Input, Modal, Segmented, Textarea, cn } from "../ui";
 import { api, pickImage } from "@/lib/api";
 import { dayOfYear } from "@/lib/dates";
 import { useFileSrc } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
+import { capitalizeFirst, capitalizeSentences } from "@/lib/text";
 import type { Note } from "@/lib/types";
 
 /** Gentle lines of our own, used until the user saves quotes of theirs. */
@@ -20,7 +21,7 @@ const DAILY = [
   "Begin with the task you keep putting off.",
 ];
 
-export function QuoteCard({ className }: { className?: string }) {
+export function QuoteCard({ className, style }: { className?: string; style?: CSSProperties }) {
   const notes = useApp((s) => s.notes);
   const image = useApp((s) => s.settings.quoteImage);
   const setNotes = useApp((s) => s.setNotesDialog);
@@ -51,7 +52,7 @@ export function QuoteCard({ className }: { className?: string }) {
     <section
       aria-label="Quote of the day"
       className={cn("clay shape-b clay-lift relative flex min-h-[190px] overflow-hidden", className)}
-      style={{ ["--clay-fill" as string]: "var(--terracotta)" }}
+      style={{ ["--clay-fill" as string]: "var(--terracotta)", ...style }}
     >
       <div className="z-[1] flex min-w-0 flex-1 flex-col px-6 pb-4 pt-5">
         <Quote className="h-7 w-7 -scale-x-100 fill-marigold text-marigold" aria-hidden />
@@ -87,12 +88,12 @@ export function QuoteCard({ className }: { className?: string }) {
 }
 
 /** The painted marigold band that holds the pinned note. */
-export function PinnedBand({ className }: { className?: string }) {
+export function PinnedBand({ className, style }: { className?: string; style?: CSSProperties }) {
   const notes = useApp((s) => s.notes);
   const setNotes = useApp((s) => s.setNotesDialog);
   const pinned = notes.find((n) => n.pinned && n.kind === "note") ?? notes.find((n) => n.pinned);
   return (
-    <section aria-label="Pinned note" className={cn("clay shape-pill clay-lift relative flex min-h-[84px] items-center overflow-hidden px-5 py-3", className)} style={{ ["--clay-fill" as string]: "var(--marigold)" }}>
+    <section aria-label="Pinned note" className={cn("clay shape-pill clay-lift relative flex min-h-[84px] items-center overflow-hidden px-5 py-3", className)} style={{ ["--clay-fill" as string]: "var(--marigold)", ...style }}>
       <FloralVine className="pointer-events-none absolute inset-0 h-full w-full opacity-95" />
       <button
         type="button"
@@ -165,11 +166,11 @@ export function NotesDialog() {
           ]}
         />
         <Field label={draft.kind === "quote" ? "Quote" : "Note"} htmlFor="note-body">
-          <Textarea id="note-body" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder={draft.kind === "quote" ? "Words you want to see each morning" : "Something to remember"} />
+          <Textarea id="note-body" value={draft.body} onChange={(e) => setDraft({ ...draft, body: capitalizeSentences(e.target.value) })} placeholder={draft.kind === "quote" ? "Words you want to see each morning" : "Something to remember"} autoCapitalize="sentences" />
         </Field>
         {draft.kind === "quote" && (
           <Field label="Who said it (optional)" htmlFor="note-author">
-            <Input id="note-author" value={draft.author} onChange={(e) => setDraft({ ...draft, author: e.target.value })} />
+            <Input id="note-author" value={draft.author} onChange={(e) => setDraft({ ...draft, author: capitalizeFirst(e.target.value) })} autoCapitalize="words" />
           </Field>
         )}
         <div className="flex flex-wrap items-center gap-2">

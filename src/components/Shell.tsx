@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, CalendarDays, Flower2, ListChecks, NotebookPen, Settings, Ticket, Users } from "@/components/icons";
+import { Bell, CalendarDays, CircleCheck, Flower2, ListChecks, NotebookPen, Settings, Ticket, Users, Wallet } from "@/components/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -24,28 +24,31 @@ const NAV = [
   { href: "/meetings/", label: "Meetings", icon: Users, fill: "var(--sage)", ink: "var(--on-sage)" },
   { href: "/reminders/", label: "Reminders", icon: Bell, fill: "var(--terracotta)", ink: "var(--cream)" },
   { href: "/tasks/", label: "Tasks", icon: ListChecks, fill: "var(--cream)", ink: "var(--forest)" },
+  { href: "/budget/", label: "Budget", icon: Wallet, fill: "var(--marigold-soft)", ink: "var(--forest)" },
+  { href: "/habits/", label: "Habits", icon: CircleCheck, fill: "var(--sage-soft)", ink: "var(--forest)" },
   { href: "/notepad/", label: "Notepad", icon: NotebookPen, fill: "var(--rose-soft)", ink: "var(--terracotta-deep)" },
   { href: "/settings/", label: "Settings", icon: Settings, fill: "var(--sage-soft)", ink: "var(--forest)" },
 ];
 
 type DockVariant = "sidebar" | "topbar" | "compact";
+const VERTICAL_DOCK = "min-[600px]:h-[min(52rem,calc(100dvh_-_2rem))] min-[600px]:flex-col min-[600px]:items-center min-[600px]:justify-evenly min-[600px]:gap-1 min-[600px]:py-4 [@media(min-width:600px)_and_(max-height:620px)]:overflow-y-auto";
 
 /* Where the navigation sits for each layout. On a very narrow window every layout
    uses the same bar at the bottom, so the shared base is the bottom bar. */
 const DOCK: Record<DockVariant, { nav: string; ul: string; item: string; tile: string; active: string; idle: string; tag: string; label: string }> = {
   sidebar: {
     nav: "min-[600px]:inset-x-auto min-[600px]:bottom-auto min-[600px]:left-4 min-[600px]:top-1/2 min-[600px]:-translate-y-1/2 min-[600px]:px-0",
-    ul: "min-[600px]:flex-col min-[600px]:items-center min-[600px]:gap-2 min-[600px]:px-2.5 min-[600px]:py-5",
+    ul: cn(VERTICAL_DOCK, "min-[600px]:px-2.5"),
     item: "min-[600px]:w-[74px]",
-    tile: "min-[600px]:h-12 min-[600px]:w-12",
+    tile: "min-[600px]:h-12 min-[600px]:w-12 [@media(min-width:600px)_and_(max-height:820px)]:h-10 [@media(min-width:600px)_and_(max-height:820px)]:w-10",
     active: "min-[600px]:translate-x-1.5 min-[600px]:translate-y-0",
     idle: "min-[600px]:group-hover:translate-x-1 min-[600px]:group-hover:translate-y-0",
     tag: "min-[600px]:bottom-auto min-[600px]:left-full min-[600px]:top-1/2 min-[600px]:mb-0 min-[600px]:ml-4 min-[600px]:-translate-x-1 min-[600px]:-translate-y-1/2 min-[600px]:group-hover:translate-x-0 min-[600px]:group-hover:-translate-y-1/2 min-[600px]:group-focus-visible:translate-x-0 min-[600px]:group-focus-visible:-translate-y-1/2",
-    label: "min-[600px]:block [@media(max-height:700px)]:!hidden",
+    label: "min-[600px]:block [@media(max-height:760px)]:!hidden",
   },
   compact: {
     nav: "min-[600px]:inset-x-auto min-[600px]:bottom-auto min-[600px]:left-3 min-[600px]:top-1/2 min-[600px]:-translate-y-1/2 min-[600px]:px-0",
-    ul: "min-[600px]:flex-col min-[600px]:items-center min-[600px]:gap-1.5 min-[600px]:px-1.5 min-[600px]:py-3",
+    ul: cn(VERTICAL_DOCK, "min-[600px]:px-1.5"),
     item: "min-[600px]:w-[52px]",
     tile: "min-[600px]:h-11 min-[600px]:w-11",
     active: "min-[600px]:translate-x-1 min-[600px]:translate-y-0",
@@ -56,7 +59,7 @@ const DOCK: Record<DockVariant, { nav: string; ul: string; item: string; tile: s
   topbar: {
     nav: "min-[600px]:sticky min-[600px]:inset-x-auto min-[600px]:top-3 min-[600px]:bottom-auto min-[600px]:mx-auto min-[600px]:mt-4 min-[600px]:w-fit",
     ul: "min-[600px]:items-center min-[600px]:gap-1.5 min-[600px]:px-3 min-[600px]:py-2",
-    item: "min-[600px]:w-[60px] min-[820px]:w-[80px]",
+    item: "min-[600px]:w-[51px] min-[920px]:w-[80px]",
     tile: "min-[600px]:h-11 min-[600px]:w-11",
     active: "",
     idle: "",
@@ -73,7 +76,7 @@ function Dock({ variant }: { variant: DockVariant }) {
   return (
     <nav aria-label="Main" className={cn("fixed inset-x-0 bottom-3 z-30 flex justify-center px-3", v.nav)}>
       <ul
-        className={cn("clay shape-pill flex items-end gap-0.5 px-2 pb-2 pt-2.5 min-[460px]:gap-1", v.ul)}
+        className={cn("clay shape-pill grid grid-cols-5 items-end gap-0.5 px-2 pb-2 pt-2.5 min-[560px]:flex min-[560px]:gap-1", v.ul)}
         style={{ ["--clay-fill" as string]: "var(--cream)" }}
       >
         {NAV.map((n) => {

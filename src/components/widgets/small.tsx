@@ -2,6 +2,7 @@
 import { format, isSameDay, isWithinInterval, addDays } from "date-fns";
 import { BatteryCharging, CalendarPlus, NotebookPen, ListTodo, Zap, Users } from "@/components/icons";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Cactus, Cloud, CornerBloom, LeafPair, Moon, Sprig, Sun } from "../botanicals";
 import { Help, Toggle, cn } from "../ui";
 import { fmtTime, parse } from "@/lib/dates";
@@ -9,7 +10,7 @@ import { useNow, useWeather, weatherKind, weatherText } from "@/lib/hooks";
 import { useApp, useVisible } from "@/lib/store";
 import type { Focus } from "@/lib/types";
 
-export function ClockTile({ className }: { className?: string }) {
+export function ClockTile({ className, style }: { className?: string; style?: CSSProperties }) {
   const now = useNow(1000);
   const h24 = useApp((s) => s.settings.clock24h ?? false);
   const offset = useApp((s) => s.timezone);
@@ -18,7 +19,7 @@ export function ClockTile({ className }: { className?: string }) {
   const [hm, ampm] = time.split(" ");
   const date = new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "2-digit", year: "numeric" }).format(now);
   return (
-    <section aria-label="Clock" className={cn("clay shape-b clay-lift relative overflow-hidden px-7 pb-6 pt-5", className)}>
+    <section aria-label="Clock" className={cn("clay shape-b clay-lift relative overflow-hidden px-7 pb-6 pt-5", className)} style={style}>
       <Help title="Clock" className="absolute right-4 top-4 z-[2]">
         <p>The time, day and date from your computer’s clock, with your time zone. It stays in step with your computer.</p>
         <p>Switch between 24-hour and 12-hour time in Settings.</p>
@@ -38,14 +39,14 @@ export function ClockTile({ className }: { className?: string }) {
   );
 }
 
-export function WeatherTile({ className }: { className?: string }) {
+export function WeatherTile({ className, style }: { className?: string; style?: CSSProperties }) {
   const w = useWeather();
   const h24 = useApp((s) => s.settings.clock24h ?? false);
   const reading = w.kind === "live" || w.kind === "stale" ? w.reading : null;
   const kind = reading ? weatherKind(reading.code) : "sun";
   const Icon = !reading ? Sun : kind === "sun" ? (reading.isDay ? Sun : Moon) : Cloud;
   return (
-    <section aria-label="Weather" className={cn("clay shape-c clay-lift relative flex items-center gap-4 overflow-hidden px-6 py-4", className)}>
+    <section aria-label="Weather" className={cn("clay shape-c clay-lift relative flex items-center gap-4 overflow-hidden px-6 py-4", className)} style={style}>
       <Help title="Weather" className="absolute right-4 top-3.5 z-[2]">
         <p>Local weather from the free Open-Meteo service. It stays off until you choose a place in Settings, and only that place is sent.</p>
         <p>When you are offline it shows the last reading and the time it was taken.</p>
@@ -90,12 +91,12 @@ const FOCUS_ROWS: { key: keyof Focus; label: string; hint: string; color: "terra
   { key: "sleep", label: "Sleep", hint: "Silences all, dims the screen", color: "sage" },
 ];
 
-export function FocusTile({ className }: { className?: string }) {
+export function FocusTile({ className, style }: { className?: string; style?: CSSProperties }) {
   const focus = useApp((s) => s.settings.focus);
   const setFocus = useApp((s) => s.setFocus);
   const fail = useApp((s) => s.fail);
   return (
-    <section aria-labelledby="focus-h" className={cn("clay shape-a clay-lift relative flex flex-col overflow-hidden px-6 pb-16 pt-5", className)}>
+    <section aria-labelledby="focus-h" className={cn("clay shape-a clay-lift relative flex flex-col overflow-hidden px-6 pb-16 pt-5", className)} style={style}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="focus-h" className="flex items-center gap-2 text-xl font-semibold text-forest">
           <CornerBloom className="h-6 w-6" /> Focus
@@ -130,7 +131,7 @@ export function FocusTile({ className }: { className?: string }) {
 }
 
 /** Real battery when the laptop reports one, otherwise today's tasks. */
-export function StatsTile({ className }: { className?: string }) {
+export function StatsTile({ className, style }: { className?: string; style?: CSSProperties }) {
   const battery = useApp((s) => s.battery);
   const tasks = useApp((s) => s.tasks);
   const visible = useVisible();
@@ -141,7 +142,7 @@ export function StatsTile({ className }: { className?: string }) {
   const doneToday = todays.filter(doneOnDay).length;
   const deadlines = mine.filter((t) => !t.done && t.due && isWithinInterval(parse(t.due), { start: today, end: addDays(today, 7) })).length;
   return (
-    <section aria-label={battery ? "Battery" : "Tasks today"} className={cn("clay shape-pill clay-lift relative flex flex-col items-center px-4 pb-6 pt-4 text-center max-[479px]:grid max-[479px]:grid-cols-[auto_1fr] max-[479px]:items-center max-[479px]:gap-x-4 max-[479px]:px-7 max-[479px]:py-4 max-[479px]:text-left", className)}>
+    <section aria-label={battery ? "Battery" : "Tasks today"} className={cn("clay shape-pill clay-lift relative flex flex-col items-center px-4 pb-6 pt-4 text-center max-[479px]:grid max-[479px]:grid-cols-[auto_1fr] max-[479px]:items-center max-[479px]:gap-x-4 max-[479px]:px-7 max-[479px]:py-4 max-[479px]:text-left", className)} style={style}>
       <Help title={battery ? "Battery" : "Tasks today"} className="absolute right-3 top-3 z-[2]">
         <p>Shows your laptop’s battery when the computer reports one. Schedulr never guesses it.</p>
         <p>Without a battery it shows how many of today’s tasks are done, and how many deadlines fall in the next 7 days.</p>
@@ -173,7 +174,7 @@ export function StatsTile({ className }: { className?: string }) {
   );
 }
 
-export function QuickTiles({ className }: { className?: string }) {
+export function QuickTiles({ className, style }: { className?: string; style?: CSSProperties }) {
   const openEvent = useApp((s) => s.openEvent);
   const openTask = useApp((s) => s.openTask);
   const setNotes = useApp((s) => s.setNotesDialog);
@@ -184,7 +185,7 @@ export function QuickTiles({ className }: { className?: string }) {
     { label: "Quick note", icon: NotebookPen, fill: "var(--cream)", ink: "var(--terracotta)", on: () => setNotes(true) },
   ];
   return (
-    <nav aria-label="Create" className={cn("grid grid-cols-4 gap-3", className)}>
+    <nav aria-label="Create" className={cn("clay shape-a grid grid-cols-4 gap-3 p-3", className)} style={style}>
       {tiles.map((t) => (
         <button
           key={t.label}

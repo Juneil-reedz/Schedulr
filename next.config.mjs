@@ -4,5 +4,7 @@ const nextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   devIndicators: false,
+  outputFileTracingRoot: process.cwd(),
+  turbopack: { root: process.cwd() },
 };
 export default nextConfig;

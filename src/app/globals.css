@@ -348,6 +348,27 @@ h3,
   box-shadow: var(--clay-sunk);
 }
 
+@media (min-width: 1280px) {
+  .custom-card {
+    grid-column: span var(--card-span, 1) / span var(--card-span, 1);
+  }
+}
+
+.card-tools {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .card-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .custom-card:hover > .card-tools,
+  .custom-card:focus-within > .card-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .shape-a { --clay-radius: 34px 46px 38px 52px / 40px 34px 48px 38px; }
 .shape-b { --clay-radius: 48px 36px 50px 34px / 36px 48px 34px 46px; }
 .shape-c { --clay-radius: 40px 40px 56px 34px / 34px 44px 40px 50px; }
@@ -534,6 +555,7 @@ h3,
     display: contents;
   }
   :root[data-layout="topbar"] .board .o-1 { grid-area: feat; min-height: 0; }
+  :root[data-layout="topbar"] .board .o-1 > :first-child { min-height: 0; height: 100%; }
   :root[data-layout="topbar"] .board .o-2 { grid-area: weather; }
   :root[data-layout="topbar"] .board .o-3 { grid-area: clock; }
   :root[data-layout="topbar"] .board .o-4 { grid-area: remind; }

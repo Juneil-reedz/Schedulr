@@ -28,6 +28,7 @@ function blankEvent(): SchedEvent {
   return {
     id: "", kind: "event", title: "", description: "", categoryId: null, start: "", end: "", allDay: false,
     locationType: "none", location: "", meetingUrl: "", participants: [], agenda: "",
+    checklist: [],
     recur: { freq: "none", interval: 1, weekdays: [], until: null, count: null }, important: false, imagePath: null,
     reminders: [], createdAt: "", updatedAt: "",
   };
@@ -173,12 +174,14 @@ export async function previewInvoke<T>(cmd: string, a: Args = {}): Promise<T> {
         if (span(e)[1] < span(e)[0] || parse(e.end) < parse(e.start)) throw "The event ends before it starts.";
         if (!e.id) { e.id = id(); e.createdAt = now(); }
         e.updatedAt = now();
-        events = [...events.filter((x) => x.id !== e.id), e];
+        const index = events.findIndex((existing) => existing.id === e.id);
+        if (index === -1) events.push(e);
+        else events[index] = e;
         return e;
       }
       case "duplicate_event": {
         const src = events.find((e) => e.id === a.id)!;
-        const e = { ...src, id: id(), title: `${src.title} (copy)` };
+        const e = { ...src, id: id(), title: `${src.title} (copy)`, checklist: src.checklist.map((item) => ({ ...item, id: id(), done: false })) };
         events.push(e);
         return e;
       }
@@ -218,6 +221,18 @@ export async function previewInvoke<T>(cmd: string, a: Args = {}): Promise<T> {
       case "delete_task":
         tasks = tasks.filter((t) => t.id !== a.id);
         return null;
+      case "delete_task_list": {
+        const removed = tasks.filter((task) => (task.listName?.trim() || "To do") === a.name);
+        const ids = new Set(removed.map((task) => task.id));
+        tasks = tasks.filter((task) => !ids.has(task.id));
+        for (const [key, item] of log) {
+          if (item.sourceKind !== "event" && ids.has(item.sourceId) && item.status !== "fired" && item.status !== "missed") log.delete(key);
+        }
+        const details = { ...settings.taskListDetails };
+        delete details[a.name];
+        settings = { ...settings, taskListNames: settings.taskListNames?.filter((name) => name !== a.name), taskListDetails: details };
+        return settings;
+      }
       case "notes":
         return [...notes].sort((x, y) => Number(y.pinned) - Number(x.pinned));
       case "save_note": {

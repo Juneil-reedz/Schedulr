@@ -1,10 +1,10 @@
 "use client";
 import { addDays, addMonths, format, isSameDay, isSameMonth } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "@/components/icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button, Help, cn } from "../ui";
 import { api } from "@/lib/api";
-import { WEEKDAYS_SHORT, dateStr, fmtTime, monthGrid, parse, relDay } from "@/lib/dates";
+import { WEEKDAYS_SHORT, dateColorStyle, dateStr, fmtTime, monthGrid, parse, relDay } from "@/lib/dates";
 import { useApp, useCategory, useVisible } from "@/lib/store";
 import { FeaturedDetails, useFeatured } from "./featured";
 import type { Occurrence } from "@/lib/types";
@@ -37,9 +37,11 @@ export function onDay(o: Occurrence, day: Date) {
   return s < d1 && (e > d0 || s.getTime() === d0.getTime());
 }
 
-export function MiniCalendar({ className }: { className?: string }) {
+export function MiniCalendar({ className, style }: { className?: string; style?: CSSProperties }) {
   const [month, setMonth] = useState(() => new Date());
   const calDay = useApp((s) => s.calDay);
+  const dateColors = useApp((s) => s.settings.calendarDateColors);
+  const dateDecorations = useApp((s) => s.settings.calendarDateDecorations);
   const setCalDay = useApp((s) => s.setCalDay);
   const selected = calDay ? parse(calDay) : new Date();
   const setSelected = (d: Date) => setCalDay(dateStr(d));
@@ -60,7 +62,7 @@ export function MiniCalendar({ className }: { className?: string }) {
   }
 
   return (
-    <section aria-labelledby="cal-h" className={cn("clay shape-a clay-lift px-5 pb-5 pt-4", className)}>
+    <section aria-labelledby="cal-h" className={cn("clay shape-a clay-lift px-5 pb-5 pt-4", className)} style={style}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="cal-h" className="text-lg font-semibold text-forest" aria-live="polite">
           {format(month, "MMMM yyyy")}
@@ -88,12 +90,16 @@ export function MiniCalendar({ className }: { className?: string }) {
           const items = occ.filter((o) => onDay(o, d));
           const isToday = isSameDay(d, today);
           const isSel = isSameDay(d, selected);
+          const dateKey = dateStr(d);
+          const decoration = dateDecorations?.[dateKey];
+          const color = decoration?.color === undefined ? dateColors?.[dateKey] : decoration.color;
           return (
             <button
               key={d.toISOString()}
               type="button"
               role="gridcell"
-              data-day={dateStr(d)}
+              data-day={dateKey}
+              style={dateColorStyle(color ?? undefined)}
               aria-selected={isSel}
               aria-label={`${format(d, "EEEE d MMMM")}${items.length ? `, ${items.length} ${items.length === 1 ? "event" : "events"}` : ""}`}
               tabIndex={isSel ? 0 : -1}
@@ -106,6 +112,7 @@ export function MiniCalendar({ className }: { className?: string }) {
                 isToday && "bg-marigold font-bold text-on-marigold shadow-raise",
                 isSel && !isToday && "bg-cream-deep shadow-sunk",
                 isSel && isToday && "outline outline-2 outline-offset-2 outline-forest",
+                color && "w-[calc(100%-2px)] rounded-lg",
               )}
             >
               {format(d, "d")}
@@ -125,7 +132,7 @@ export function MiniCalendar({ className }: { className?: string }) {
 }
 
 /** The featured event, then the picked day's other events, beside the calendar. */
-export function DayAgenda({ className }: { className?: string }) {
+export function DayAgenda({ className, style }: { className?: string; style?: CSSProperties }) {
   const calDay = useApp((s) => s.calDay);
   const h24 = useApp((s) => s.settings.clock24h ?? false);
   const openEvent = useApp((s) => s.openEvent);
@@ -136,7 +143,7 @@ export function DayAgenda({ className }: { className?: string }) {
   const items = useOccurrences(d0, addDays(d0, 1)).filter((o) => onDay(o, d0) && o.key !== featured?.key);
   const k = dateStr(d0);
   return (
-    <section aria-labelledby="featured-h" className={cn("clay shape-c clay-lift relative px-6 pb-4 pt-5", className)}>
+    <section aria-labelledby="featured-h" className={cn("clay shape-c clay-lift relative px-6 pb-4 pt-5", className)} style={style}>
       <Help title="Next up" className="absolute right-4 top-4 z-[2]">
         <p>Your next important event or meeting, with a live countdown. Turn on “Feature on the dashboard” in an event to keep it here. Otherwise the next event shows.</p>
         <p>Below it are the other events on the day you pick in the calendar.</p>

@@ -6,6 +6,7 @@ import { Bloom } from "./botanicals";
 import { pickImage } from "@/lib/api";
 import { useFileSrc, useNow } from "@/lib/hooks";
 import { useApp } from "@/lib/store";
+import { capitalizeFirst } from "@/lib/text";
 import type { LayoutId, StyleId, ThemeId } from "@/lib/types";
 
 export const THEMES: { id: ThemeId; name: string; note: string; swatch: string[] }[] = [
@@ -139,7 +140,7 @@ export function ProfileForm({ onSaved }: { onSaved?: () => void }) {
         </div>
       </div>
       <Field label="Your name" htmlFor="profile-name" hint="Shown in the top bar with a greeting. It stays on this laptop.">
-        <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="What should Schedulr call you?" autoComplete="name" />
+        <Input id="profile-name" value={name} onChange={(e) => setName(capitalizeFirst(e.target.value))} placeholder="What should Schedulr call you?" autoComplete="name" autoCapitalize="words" />
       </Field>
       <div>
         <Button type="submit" tone="primary">

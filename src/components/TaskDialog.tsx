@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { Button, Field, Input, Modal, Segmented, Select, Textarea, Toggle } from "./ui";
 import { api, confirmAsk, errorText } from "@/lib/api";
 import { useApp } from "@/lib/store";
+import { capitalizeFirst, capitalizeSentences } from "@/lib/text";
 import type { Freq, SchedEvent, Task } from "@/lib/types";
 
 export const PRIORITIES = ["Low", "Normal", "High", "Urgent"];
 
-function blank(): Task {
+export function blankTask(): Task {
   return {
     id: "", title: "", notes: "", categoryId: null, due: null, priority: 1, done: false, doneAt: null, eventId: null,
     recur: { freq: "none", interval: 1, weekdays: [], until: null, count: null }, remindOffset: null, createdAt: "", updatedAt: "",
@@ -22,13 +23,13 @@ export function TaskDialog() {
   const refreshTasks = useApp((s) => s.refreshTasks);
   const bump = useApp((s) => s.bump);
   const toast = useApp((s) => s.toast);
-  const [t, setT] = useState<Task>(blank);
+  const [t, setT] = useState<Task>(blankTask);
   const [error, setError] = useState<string | null>(null);
   const [events, setEvents] = useState<SchedEvent[]>([]);
 
   useEffect(() => {
     if (!open) return;
-    setT({ ...blank(), ...(draft ?? {}) } as Task);
+    setT({ ...blankTask(), ...(draft ?? {}) } as Task);
     setError(null);
     api.searchEvents("").then(setEvents).catch(() => setEvents([]));
   }, [open, draft]);
@@ -67,7 +68,7 @@ export function TaskDialog() {
     <Modal
       open={open}
       onOpenChange={(v) => !v && close()}
-      title={t.id ? "Edit task" : "New task"}
+      title={t.id ? "Edit to-do item" : "New to-do item"}
       footer={
         <>
           {t.id && (
@@ -80,7 +81,7 @@ export function TaskDialog() {
             Cancel
           </Button>
           <Button tone="primary" onClick={save}>
-            {t.id ? "Save" : "Add task"}
+            {t.id ? "Save" : "Add item"}
           </Button>
         </>
       }
@@ -92,8 +93,8 @@ export function TaskDialog() {
           save();
         }}
       >
-        <Field label="Task" htmlFor="t-title">
-          <Input id="t-title" autoFocus value={t.title} onChange={(e) => set({ title: e.target.value })} placeholder="What needs doing?" />
+        <Field label="To-do item" htmlFor="t-title">
+          <Input id="t-title" autoFocus value={t.title} onChange={(e) => set({ title: capitalizeFirst(e.target.value) })} placeholder="What needs doing?" autoCapitalize="sentences" />
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Due date" htmlFor="t-date">
@@ -147,7 +148,10 @@ export function TaskDialog() {
           <Segmented label="Priority" value={String(t.priority)} onChange={(v) => set({ priority: Number(v) })} options={PRIORITIES.map((p, i) => ({ value: String(i), label: p }))} />
         </div>
         <Field label="Notes" htmlFor="t-notes">
-          <Textarea id="t-notes" value={t.notes} onChange={(e) => set({ notes: e.target.value })} />
+          <Textarea id="t-notes" value={t.notes} onChange={(e) => set({ notes: capitalizeSentences(e.target.value) })} autoCapitalize="sentences" />
+        </Field>
+        <Field label="Task title" htmlFor="t-list">
+          <Input id="t-list" value={t.listName ?? ""} onChange={(e) => set({ listName: e.target.value })} placeholder="To do" />
         </Field>
         {t.id && (
           <label className="flex cursor-pointer items-center gap-2.5 text-base">

@@ -1,6 +1,6 @@
 "use client";
 import { addHours, format } from "date-fns";
-import { Copy, Download, ImagePlus, Plus, Trash2, TriangleAlert, Video, X } from "@/components/icons";
+import { Check, Copy, Download, ImagePlus, Plus, Trash2, TriangleAlert, Video, X } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { Button, Chip, Field, Input, Modal, Segmented, Select, Textarea, Toggle, cn } from "./ui";
 import { api, confirmAsk, errorText, openUrl, pickImage, revealPath } from "@/lib/api";
@@ -8,7 +8,8 @@ import { WEEKDAYS, dateStr, dtStr, fmtTime, minutesLabel, parse } from "@/lib/da
 import { useFileSrc } from "@/lib/hooks";
 import { pushToGoogleCalendar } from "@/lib/composio";
 import { useApp } from "@/lib/store";
-import type { Freq, LocationType, Occurrence, SchedEvent } from "@/lib/types";
+import { capitalizeFirst, capitalizeSentences } from "@/lib/text";
+import type { ChecklistItem, Freq, LocationType, Occurrence, SchedEvent } from "@/lib/types";
 
 const PRESETS = [0, 5, 10, 15, 30, 60, 1440];
 
@@ -19,6 +20,7 @@ function blank(): SchedEvent {
   return {
     id: "", kind: "event", title: "", description: "", categoryId: null, start: dtStr(start), end: dtStr(addHours(start, 1)),
     allDay: false, locationType: "none", location: "", meetingUrl: "", participants: [], agenda: "",
+    checklist: [],
     recur: { freq: "none", interval: 1, weekdays: [], until: null, count: null }, important: false, imagePath: null,
     reminders: [{ id: "", offsetMinutes: 15, at: null }], createdAt: "", updatedAt: "",
   };
@@ -39,6 +41,7 @@ export function EventDialog() {
   const [conflicts, setConflicts] = useState<Occurrence[]>([]);
   const [ends, setEnds] = useState<"never" | "on" | "after">("never");
   const [customAt, setCustomAt] = useState("");
+  const [newItem, setNewItem] = useState("");
   const [busy, setBusy] = useState(false);
   const imgSrc = useFileSrc(ev.imagePath);
 
@@ -51,6 +54,7 @@ export function EventDialog() {
     setEnds(base.recur.count ? "after" : base.recur.until ? "on" : "never");
     setError(null);
     setCustomAt("");
+    setNewItem("");
   }, [open, draft]);
 
   const set = (p: Partial<SchedEvent>) => setEv((e) => ({ ...e, ...p }));
@@ -96,6 +100,7 @@ export function EventDialog() {
           count: ends === "after" ? ev.recur.count || 1 : null,
         },
         participants: ev.participants.filter((p) => p.name.trim() || p.email.trim()),
+        checklist: ev.checklist.filter((item) => item.text.trim()).map((item) => ({ ...item, text: item.text.trim() })),
       };
       await api.saveEvent(out);
       bump();
@@ -106,6 +111,14 @@ export function EventDialog() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function addChecklistItem() {
+    const text = newItem.trim();
+    if (!text) return;
+    const item: ChecklistItem = { id: crypto.randomUUID(), text: capitalizeFirst(text), done: false };
+    set({ checklist: [...ev.checklist, item] });
+    setNewItem("");
   }
 
   async function remove() {
@@ -219,7 +232,7 @@ export function EventDialog() {
         </div>
 
         <Field label="Title" htmlFor="ev-title" className="md:col-span-2">
-          <Input id="ev-title" autoFocus value={ev.title} onChange={(x) => set({ title: x.target.value })} placeholder={isMeeting ? "What is the meeting about?" : "What is happening?"} />
+          <Input id="ev-title" autoFocus value={ev.title} onChange={(x) => set({ title: capitalizeFirst(x.target.value) })} placeholder={isMeeting ? "What is the meeting about?" : "What is happening?"} autoCapitalize="sentences" />
         </Field>
 
         <Field label="Category" htmlFor="ev-cat">
@@ -363,7 +376,7 @@ export function EventDialog() {
         </div>
         {(ev.locationType === "physical" || ev.locationType === "hybrid") && (
           <Field label="Place" htmlFor="ev-loc" className={ev.locationType === "physical" ? "md:col-span-2" : ""}>
-            <Input id="ev-loc" value={ev.location} onChange={(x) => set({ location: x.target.value })} placeholder="Address or room" />
+            <Input id="ev-loc" value={ev.location} onChange={(x) => set({ location: capitalizeFirst(x.target.value) })} placeholder="Address or room" autoCapitalize="sentences" />
           </Field>
         )}
         {(ev.locationType === "online" || ev.locationType === "hybrid") && (
@@ -386,7 +399,7 @@ export function EventDialog() {
               <div className="space-y-2">
                 {ev.participants.map((p, i) => (
                   <div key={i} className="flex gap-2">
-                    <Input aria-label="Name" value={p.name} placeholder="Name" onChange={(x) => set({ participants: ev.participants.map((q, j) => (j === i ? { ...q, name: x.target.value } : q)) })} />
+                    <Input aria-label="Name" value={p.name} placeholder="Name" onChange={(x) => set({ participants: ev.participants.map((q, j) => (j === i ? { ...q, name: capitalizeFirst(x.target.value) } : q)) })} autoCapitalize="words" />
                     <Input aria-label="Email" type="email" value={p.email} placeholder="Email (for the invitation)" onChange={(x) => set({ participants: ev.participants.map((q, j) => (j === i ? { ...q, email: x.target.value } : q)) })} />
                     <Button tone="ghost" size="icon" aria-label="Remove person" onClick={() => set({ participants: ev.participants.filter((_, j) => j !== i) })}>
                       <X size={18} />
@@ -399,14 +412,75 @@ export function EventDialog() {
               </div>
             </div>
             <Field label="Agenda" htmlFor="ev-agenda" className="md:col-span-2">
-              <Textarea id="ev-agenda" value={ev.agenda} onChange={(x) => set({ agenda: x.target.value })} placeholder="One point per line" />
+              <Textarea id="ev-agenda" value={ev.agenda} onChange={(x) => set({ agenda: capitalizeSentences(x.target.value) })} placeholder="One point per line" autoCapitalize="sentences" />
             </Field>
           </>
         )}
 
         <Field label="Notes" htmlFor="ev-desc" className="md:col-span-2">
-          <Textarea id="ev-desc" value={ev.description} onChange={(x) => set({ description: x.target.value })} />
+          <Textarea id="ev-desc" value={ev.description} onChange={(x) => set({ description: capitalizeSentences(x.target.value) })} autoCapitalize="sentences" />
         </Field>
+
+        <section className="clay-sunk rounded-[22px] p-4 md:col-span-2" aria-labelledby="event-checklist-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="event-checklist-title" className="display text-2xl text-forest">Checklist</h3>
+            <p className="text-sm font-semibold text-terracotta">
+              {ev.checklist.filter((item) => item.done).length} of {ev.checklist.length} complete
+            </p>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sand" aria-hidden>
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-terracotta to-marigold transition-[width] duration-200"
+              style={{ width: `${ev.checklist.length ? (ev.checklist.filter((item) => item.done).length / ev.checklist.length) * 100 : 0}%` }}
+            />
+          </div>
+          <div className="mt-3 space-y-2">
+            {ev.checklist.map((item) => (
+              <div key={item.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={item.done ? `Mark ${item.text} incomplete` : `Mark ${item.text} complete`}
+                  aria-pressed={item.done}
+                  onClick={() => set({ checklist: ev.checklist.map((x) => (x.id === item.id ? { ...x, done: !x.done } : x)) })}
+                  className={cn(
+                    "press grid h-8 w-8 shrink-0 place-items-center rounded-[11px] shadow-raise",
+                    item.done ? "bg-forest text-on-dark" : "bg-cream text-transparent",
+                  )}
+                >
+                  <Check size={17} strokeWidth={3} />
+                </button>
+                <Input
+                  aria-label="Checklist item"
+                  value={item.text}
+                  onChange={(x) => set({ checklist: ev.checklist.map((q) => (q.id === item.id ? { ...q, text: capitalizeFirst(x.target.value) } : q)) })}
+                  autoCapitalize="sentences"
+                  className={cn("h-10 bg-cream", item.done && "text-muted line-through")}
+                />
+                <Button tone="ghost" size="iconSm" aria-label={`Delete ${item.text}`} onClick={() => set({ checklist: ev.checklist.filter((x) => x.id !== item.id) })}>
+                  <X size={17} />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <Input
+              value={newItem}
+              onChange={(x) => setNewItem(capitalizeFirst(x.target.value))}
+              onKeyDown={(x) => {
+                if (x.key === "Enter") {
+                  x.preventDefault();
+                  addChecklistItem();
+                }
+              }}
+              placeholder="Add a checklist item"
+              autoCapitalize="sentences"
+            />
+            <Button tone="ghost" size="sm" onClick={addChecklistItem} disabled={!newItem.trim()}>
+              <Plus size={15} /> Add
+            </Button>
+          </div>
+          {ev.recur.freq !== "none" && <p className="mt-2 text-xs text-muted">This checklist is shared by every repeat in the series.</p>}
+        </section>
 
         <div className="flex items-center gap-3 md:col-span-2">
           {imgSrc && (

@@ -12,6 +12,12 @@ export interface Participant {
   email: string;
 }
 
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export type Freq = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 export interface Recurrence {
@@ -46,6 +52,7 @@ export interface SchedEvent {
   meetingUrl: string;
   participants: Participant[];
   agenda: string;
+  checklist: ChecklistItem[];
   recur: Recurrence;
   important: boolean;
   imagePath: string | null;
@@ -67,6 +74,7 @@ export interface Task {
   title: string;
   notes: string;
   categoryId: string | null;
+  listName?: string | null;
   due: string | null;
   priority: number;
   done: boolean;
@@ -172,6 +180,43 @@ export interface Profile {
   photo: string | null;
 }
 
+export interface CardPreference {
+  order?: number;
+  color?: string | null;
+  image?: string | null;
+}
+
+export interface TaskListDetails {
+  due: string;
+  categoryId: string;
+  priority: number;
+  notes: string;
+}
+
+export interface CalendarDateDecoration {
+  color?: string | null;
+  image?: string | null;
+  emoji?: string | null;
+}
+
+export interface BudgetExpense {
+  id: string;
+  description: string;
+  date: string;
+  amount: number;
+}
+
+export interface BudgetTracker {
+  limits: Record<string, number>;
+  expenses: BudgetExpense[];
+}
+
+export interface Habit {
+  id: string;
+  name: string;
+  completed: string[];
+}
+
 export interface Settings {
   style?: StyleId;
   layout?: LayoutId;
@@ -192,6 +237,13 @@ export interface Settings {
   featuredImage?: string | null;
   quoteImage?: string | null;
   composio?: ComposioSettings;
+  cardPreferences?: Record<string, CardPreference>;
+  calendarDateColors?: Record<string, string>;
+  calendarDateDecorations?: Record<string, CalendarDateDecoration>;
+  taskListNames?: string[];
+  taskListDetails?: Record<string, TaskListDetails>;
+  budgetTracker?: BudgetTracker;
+  habits?: Habit[];
   [key: string]: unknown;
 }
 

@@ -1,17 +1,56 @@
 "use client";
 import { addDays, addMonths, addWeeks, format, isSameDay, isSameMonth, startOfWeek } from "date-fns";
-import { ChevronLeft, ChevronRight, Plus, Repeat, TriangleAlert } from "@/components/icons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ImagePlus, Plus, Repeat, TriangleAlert } from "@/components/icons";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { PageHeader } from "@/components/Shell";
-import { Button, Segmented, cn } from "@/components/ui";
+import { Button, Input, Modal, Segmented, cn } from "@/components/ui";
+import { CARD_COLORS, CardGrid, CustomCard } from "@/components/CustomCard";
 import { onDay, useOccurrences } from "@/components/widgets/calendar";
-import { api } from "@/lib/api";
-import { WEEKDAYS, dateStr, dtStr, fmtTime, monthGrid, parse, relDay } from "@/lib/dates";
+import { api, fileSrc, pickImage } from "@/lib/api";
+import { useFileSrc } from "@/lib/hooks";
+import { WEEKDAYS, dateColorStyle, dateStr, dtStr, fmtTime, monthGrid, parse, relDay } from "@/lib/dates";
 import { useApp, useCategory } from "@/lib/store";
-import type { Occurrence } from "@/lib/types";
+import type { CalendarDateDecoration, Occurrence } from "@/lib/types";
 
 type View = "month" | "week" | "day" | "agenda";
 const HOUR = 52;
+const EMOJI_TYPE = "text/schedulr-date-emoji";
+const DATE_EMOJI = [
+  { emoji: "🎂", label: "Birthday cake" },
+  { emoji: "🎉", label: "Celebration" },
+  { emoji: "🎁", label: "Gift" },
+  { emoji: "🌸", label: "Flower" },
+  { emoji: "❤️", label: "Heart" },
+  { emoji: "⭐", label: "Star" },
+  { emoji: "✈️", label: "Travel" },
+  { emoji: "☕", label: "Coffee" },
+];
+
+type DateAppearance = (key: string) => { style?: CSSProperties; emoji?: string | null };
+type DateControls = {
+  onDateColor: (date: Date) => void;
+  appearance: DateAppearance;
+  dropEmoji: (event: DragEvent, key: string) => boolean;
+};
+
+function DateEmoji({ emoji }: { emoji?: string | null }) {
+  if (!emoji) return null;
+  return <span role="img" aria-label={DATE_EMOJI.find((item) => item.emoji === emoji)?.label ?? "Date emoji"} className="text-base leading-none">{emoji}</span>;
+}
+
+function DateColorButton({ date, className, onSelect }: {
+  date: Date;
+  className: string;
+  onSelect: (date: Date) => void;
+}) {
+  return (
+    <button type="button" className={className}
+      aria-label={`Decorate ${format(date, "EEEE d MMMM yyyy")}`} title="Decorate date"
+      onClick={(e) => { e.stopPropagation(); onSelect(date); }} onDoubleClick={(e) => e.stopPropagation()}>
+      {format(date, "d")}
+    </button>
+  );
+}
 
 /** Moving one occurrence moves its whole series by the same amount. */
 function useMove() {
@@ -66,13 +105,13 @@ function Chip({ o, compact }: { o: Occurrence; compact?: boolean }) {
   );
 }
 
-function MonthView({ cursor, occ, move }: { cursor: Date; occ: Occurrence[]; move: ReturnType<typeof useMove> }) {
+function MonthView({ cursor, occ, move, onDateColor, appearance, dropEmoji, style }: DateControls & { cursor: Date; occ: Occurrence[]; move: ReturnType<typeof useMove>; style?: CSSProperties; className?: string }) {
   const grid = monthGrid(cursor);
   const openEvent = useApp((s) => s.openEvent);
   const [over, setOver] = useState<string | null>(null);
   const today = new Date();
   return (
-    <div className="clay shape-a overflow-hidden p-3 sm:p-4">
+    <div className="clay shape-a overflow-hidden p-3 sm:p-4" style={style}>
       <div className="grid grid-cols-7">
         {WEEKDAYS.map((d) => (
           <div key={d} className="pb-2 text-center text-sm font-semibold text-muted">
@@ -84,10 +123,12 @@ function MonthView({ cursor, occ, move }: { cursor: Date; occ: Occurrence[]; mov
         {grid.map((d) => {
           const items = occ.filter((o) => onDay(o, d));
           const k = dateStr(d);
+          const decoration = appearance(k);
           return (
             <div
               key={k}
-              role="button"
+              role="group"
+              style={decoration.style}
               tabIndex={0}
               aria-label={`${format(d, "EEEE d MMMM")}, ${items.length} events. Press Enter to add one.`}
               onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && openEvent({ start: `${k}T09:00`, end: `${k}T10:00` })}
@@ -100,6 +141,7 @@ function MonthView({ cursor, occ, move }: { cursor: Date; occ: Occurrence[]; mov
               onDrop={(e) => {
                 e.preventDefault();
                 setOver(null);
+                if (dropEmoji(e, k)) return;
                 const o = occ.find((x) => x.key === e.dataTransfer.getData("text/schedulr"));
                 if (!o) return;
                 const s = parse(o.start);
@@ -107,22 +149,23 @@ function MonthView({ cursor, occ, move }: { cursor: Date; occ: Occurrence[]; mov
               }}
               className={cn(
                 "flex min-h-[112px] min-w-0 flex-col gap-1 rounded-[16px] p-1.5 transition-[background-color] duration-150",
-                isSameMonth(d, cursor) ? "bg-[color-mix(in_oklab,var(--cream-deep)_55%,transparent)]" : "opacity-55",
-                over === k && "bg-marigold-soft/60",
+                isSameMonth(d, cursor) ? "bg-[color-mix(in_oklab,var(--cream-deep)_55%,transparent)]" : !decoration.style && "opacity-55",
+                over === k && "ring-2 ring-inset ring-forest",
               )}
             >
-              <span
+              <div className="flex items-center justify-between gap-1">
+              <DateEmoji emoji={decoration.emoji} />
+              <DateColorButton date={d} onSelect={onDateColor}
                 className={cn(
-                  "num grid h-7 w-7 place-items-center self-end rounded-full text-sm",
-                  isSameDay(d, today) && "bg-marigold font-bold text-on-marigold shadow-raise",
+                  "num ml-auto grid h-7 w-7 place-items-center rounded-full text-sm",
+                  isSameDay(d, today) && (decoration.style ? "font-bold ring-1 ring-current" : "bg-marigold font-bold text-on-marigold shadow-raise"),
                 )}
-              >
-                {format(d, "d")}
-              </span>
+              />
+              </div>
               {items.slice(0, 3).map((o) => (
                 <Chip key={o.key} o={o} compact />
               ))}
-              {items.length > 3 && <span className="px-1 text-2xs text-muted">{items.length - 3} more</span>}
+              {items.length > 3 && <span className={cn("px-1 text-2xs", !decoration.style && "text-muted")}>{items.length - 3} more</span>}
             </div>
           );
         })}
@@ -156,7 +199,7 @@ function columns(items: Occurrence[]) {
   return out;
 }
 
-function TimeGrid({ days, occ, move }: { days: Date[]; occ: Occurrence[]; move: ReturnType<typeof useMove> }) {
+function TimeGrid({ days, occ, move, onDateColor, appearance, dropEmoji, style }: DateControls & { days: Date[]; occ: Occurrence[]; move: ReturnType<typeof useMove>; style?: CSSProperties; className?: string }) {
   const h24 = useApp((s) => s.settings.clock24h ?? false);
   const openEvent = useApp((s) => s.openEvent);
   const cat = useCategory();
@@ -170,20 +213,29 @@ function TimeGrid({ days, occ, move }: { days: Date[]; occ: Occurrence[]; move: 
     return Math.max(0, Math.min(24 * 60 - 15, Math.round(((y / HOUR) * 60) / 15) * 15));
   };
   return (
-    <div className="clay shape-a overflow-hidden">
+    <div className="clay shape-a overflow-hidden" style={style}>
       <div className="grid border-b border-line" style={{ gridTemplateColumns: `64px repeat(${days.length}, minmax(0,1fr))` }}>
         <div />
-        {days.map((d) => (
-          <div key={d.toISOString()} className="px-2 py-3 text-center">
-            <p className="text-xs text-muted">{format(d, "EEE")}</p>
-            <p className={cn("num mx-auto grid h-9 w-9 place-items-center rounded-full text-lg", isSameDay(d, now) && "bg-marigold font-bold shadow-raise")}>{format(d, "d")}</p>
+        {days.map((d) => {
+          const key = dateStr(d);
+          const decoration = appearance(key);
+          return (
+          <div key={key} className="px-2 py-3 text-center" style={decoration.style}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes(EMOJI_TYPE)) e.preventDefault(); }}
+            onDrop={(e) => { dropEmoji(e, key); }}>
+            <p className={cn("text-xs", !decoration.style && "text-muted")}>{format(d, "EEE")}</p>
+            <div className="flex items-center justify-center gap-1">
+              <DateEmoji emoji={decoration.emoji} />
+              <DateColorButton date={d} onSelect={onDateColor} className={cn("num grid h-9 w-9 place-items-center rounded-full text-lg", isSameDay(d, now) && (decoration.style ? "font-bold ring-1 ring-current" : "bg-marigold font-bold shadow-raise"))} />
+            </div>
             <div className="mt-1 flex flex-col gap-1">
               {occ.filter((o) => o.event.allDay && onDay(o, d)).map((o) => (
                 <Chip key={o.key} o={o} compact />
               ))}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
       <div ref={scroller} className="soft-scroll relative max-h-[calc(100dvh-330px)] min-h-[360px] overflow-y-auto">
         <div className="grid" style={{ gridTemplateColumns: `64px repeat(${days.length}, minmax(0,1fr))`, height: HOUR * 24 }}>
@@ -201,6 +253,7 @@ function TimeGrid({ days, occ, move }: { days: Date[]; occ: Occurrence[]; move: 
               <div
                 key={d.toISOString()}
                 className="relative border-l border-line"
+                style={appearance(dateStr(d)).style}
                 onDoubleClick={(e) => {
                   const m = minutesAt(e, e.currentTarget);
                   const s = new Date(d0.getTime() + m * 60000);
@@ -209,6 +262,7 @@ function TimeGrid({ days, occ, move }: { days: Date[]; occ: Occurrence[]; move: 
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
+                  if (dropEmoji(e, dateStr(d))) return;
                   const o = occ.find((x) => x.key === e.dataTransfer.getData("text/schedulr"));
                   if (o) move(o, new Date(d0.getTime() + minutesAt(e, e.currentTarget) * 60000));
                 }}
@@ -252,7 +306,7 @@ function TimeGrid({ days, occ, move }: { days: Date[]; occ: Occurrence[]; move: 
   );
 }
 
-function Agenda({ occ }: { occ: Occurrence[] }) {
+function Agenda({ occ, onDateColor, appearance, dropEmoji }: DateControls & { occ: Occurrence[] }) {
   const h24 = useApp((s) => s.settings.clock24h ?? false);
   const openEvent = useApp((s) => s.openEvent);
   const cat = useCategory();
@@ -264,12 +318,21 @@ function Agenda({ occ }: { occ: Occurrence[] }) {
     }
     return [...m.entries()];
   }, [occ]);
-  if (!byDay.length) return <div className="clay shape-a p-8 text-muted">Nothing in the next 30 days.</div>;
+  if (!byDay.length) return <CardGrid className="flex flex-col"><CustomCard view="calendar" id="agenda-empty" label="Agenda notices"><div className="clay shape-a p-8 text-muted">Nothing in the next 30 days.</div></CustomCard></CardGrid>;
   return (
-    <div className="flex flex-col gap-4">
-      {byDay.map(([k, items]) => (
-        <section key={k} className="clay shape-b px-6 py-4">
-          <h2 className="display text-xl text-forest">{relDay(parse(k))}</h2>
+    <CardGrid className="flex flex-col gap-4">
+      {byDay.map(([k, items]) => {
+        const decoration = appearance(k);
+        return (
+        <CustomCard key={k} view="calendar" id={`agenda-${k}`} label={relDay(parse(k))}>
+        <section className="clay shape-b px-6 py-4">
+          <div className="flex items-center gap-2 rounded-xl px-2" style={decoration.style}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes(EMOJI_TYPE)) e.preventDefault(); }}
+            onDrop={(e) => { dropEmoji(e, k); }}>
+            <DateEmoji emoji={decoration.emoji} />
+            <DateColorButton date={parse(k)} onSelect={onDateColor} className="num grid h-8 w-8 place-items-center rounded-full" />
+            <h2 className={cn("display text-xl", !decoration.style && "text-forest")}>{relDay(parse(k))}</h2>
+          </div>
           <ul className="mt-2 divide-y divide-line">
             {items.map((o) => (
               <li key={o.key}>
@@ -288,8 +351,10 @@ function Agenda({ occ }: { occ: Occurrence[] }) {
             ))}
           </ul>
         </section>
-      ))}
-    </div>
+        </CustomCard>
+        );
+      })}
+    </CardGrid>
   );
 }
 
@@ -297,7 +362,95 @@ export default function CalendarPage() {
   const [view, setView] = useState<View>("month");
   const [cursor, setCursor] = useState(() => new Date());
   const openEvent = useApp((s) => s.openEvent);
+  const setSetting = useApp((s) => s.setSetting);
+  const fail = useApp((s) => s.fail);
+  const decorations = useApp((s) => s.settings.calendarDateDecorations);
+  const legacyColors = useApp((s) => s.settings.calendarDateColors);
+  const [dateEditor, setDateEditor] = useState<(CalendarDateDecoration & { date: Date }) | null>(null);
+  const [dateSaving, setDateSaving] = useState(false);
+  const [imageSources, setImageSources] = useState<Record<string, string | null>>({});
+  const writes = useRef(Promise.resolve());
+  const photoPreview = useFileSrc(dateEditor?.image);
   const move = useMove();
+
+  useEffect(() => {
+    const paths = new Set<string>();
+    for (const { image } of Object.values(decorations ?? {})) {
+      if (image && !image.startsWith("data:")) paths.add(image);
+    }
+    if (!paths.size) return;
+    let active = true;
+    Promise.all([...paths].map(async (path) => [path, await fileSrc(path)] as const))
+      .then((entries) => { if (active) setImageSources(Object.fromEntries(entries)); })
+      .catch(fail);
+    return () => { active = false; };
+  }, [decorations, fail]);
+
+  function appearance(key: string) {
+    const decoration = decorations?.[key];
+    const color = decoration?.color === undefined ? legacyColors?.[key] : decoration.color;
+    const path = decoration?.image;
+    const image = path?.startsWith("data:") ? path : path && imageSources[path];
+    const tint = color ?? "#fff8e8";
+    const shade = `color-mix(in srgb, ${tint} 64%, transparent)`;
+    return {
+      emoji: decoration?.emoji,
+      style: image
+        ? { ...dateColorStyle(tint), backgroundImage: `linear-gradient(${shade}, ${shade}), url("${image}")`, backgroundSize: "cover", backgroundPosition: "center" }
+        : dateColorStyle(color ?? undefined),
+    };
+  }
+
+  function openDateColor(date: Date) {
+    const key = dateStr(date);
+    const decoration = decorations?.[key];
+    const color = decoration?.color === undefined ? legacyColors?.[key] ?? null : decoration.color;
+    setDateEditor({ ...decoration, date, color });
+  }
+
+  function updateDate(key: string, patch: CalendarDateDecoration) {
+    const write = writes.current.then(async () => {
+      const latest = useApp.getState().settings.calendarDateDecorations;
+      await setSetting("calendarDateDecorations", { ...latest, [key]: { ...latest?.[key], ...patch } });
+    });
+    writes.current = write.catch(fail);
+    return write;
+  }
+
+  function dropEmoji(event: DragEvent, key: string) {
+    const emoji = event.dataTransfer.getData(EMOJI_TYPE);
+    if (!DATE_EMOJI.some((item) => item.emoji === emoji)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    void updateDate(key, { emoji });
+    return true;
+  }
+
+  async function chooseDatePhoto() {
+    const date = dateEditor?.date;
+    try {
+      const image = await pickImage();
+      if (image) setDateEditor((current) => current && current.date === date ? { ...current, image } : current);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  async function saveDateDecoration() {
+    if (!dateEditor || dateSaving) return;
+    const { date, color, image, emoji } = dateEditor;
+    setDateSaving(true);
+    try {
+      await updateDate(dateStr(date), { color, image: image ?? null, emoji: emoji ?? null });
+      setDateEditor(null);
+    } catch {
+      // The queued write reports the error. Keep the draft available for retry.
+    } finally {
+      setDateSaving(false);
+    }
+  }
+
+  const dateControls: DateControls = { onDateColor: openDateColor, appearance, dropEmoji };
 
   const { from, to, days, title } = useMemo(() => {
     if (view === "month") {
@@ -352,11 +505,43 @@ export default function CalendarPage() {
         <h2 className="display ml-2 text-3xl text-forest" aria-live="polite">
           {title}
         </h2>
-        <p className="ml-auto text-xs text-muted">Drag an event to move it. Double-click to add one.</p>
+        <p className="ml-auto text-xs text-muted">Click a date number to decorate it.</p>
       </div>
-      {view === "month" && <MonthView cursor={cursor} occ={occ} move={move} />}
-      {(view === "week" || view === "day") && <TimeGrid days={days} occ={occ} move={move} />}
-      {view === "agenda" && <Agenda occ={occ} />}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Drag emojis onto dates">
+        <span className="mr-1 text-sm text-muted">Drag an emoji onto a date</span>
+        {DATE_EMOJI.map(({ emoji, label }) => (
+          <span key={emoji} role="img" aria-label={`Drag ${label}`} title={label} draggable
+            className="grid h-8 w-8 cursor-grab place-items-center rounded-lg bg-cream-deep text-lg active:cursor-grabbing"
+            onDragStart={(e) => { e.dataTransfer.setData(EMOJI_TYPE, emoji); e.dataTransfer.effectAllowed = "copy"; }}>
+            {emoji}
+          </span>
+        ))}
+      </div>
+      {view === "month" && <CardGrid className="flex flex-col"><CustomCard view="calendar" id="month" label="Month calendar"><MonthView cursor={cursor} occ={occ} move={move} {...dateControls} /></CustomCard></CardGrid>}
+      {(view === "week" || view === "day") && <CardGrid className="flex flex-col"><CustomCard view="calendar" id={view} label={`${view === "week" ? "Week" : "Day"} calendar`}><TimeGrid days={days} occ={occ} move={move} {...dateControls} /></CustomCard></CardGrid>}
+      {view === "agenda" && <Agenda occ={occ} {...dateControls} />}
+      {dateEditor && <Modal open onOpenChange={(open) => { if (!open && !dateSaving) setDateEditor(null); }} title="Decorate date" description={format(dateEditor.date, "EEEE d MMMM yyyy")}
+        footer={<Button tone="forest" disabled={dateSaving} onClick={() => void saveDateDecoration()}>Save decorations</Button>}>
+        <div className="grid gap-4">
+          <div role="group" aria-label="Date color" className="flex flex-wrap items-center gap-2">
+            {CARD_COLORS.map((color) => <button key={color} type="button" className="h-8 w-8 rounded-full ring-1 ring-line" style={{ backgroundColor: color }} aria-label={`Use ${color}`} aria-pressed={dateEditor.color === color} disabled={dateSaving} onClick={() => setDateEditor({ ...dateEditor, color })} />)}
+            <Input className="w-14" type="color" aria-label="Custom date color" value={dateEditor.color ?? CARD_COLORS[0]} disabled={dateSaving} onChange={(e) => setDateEditor({ ...dateEditor, color: e.target.value })} />
+            <Button tone="ghost" size="sm" disabled={dateSaving || !dateEditor.color} onClick={() => setDateEditor({ ...dateEditor, color: null })}>Reset color</Button>
+          </div>
+          {dateEditor.image && photoPreview && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoPreview} alt="Date photo preview" className="max-h-36 w-full rounded-xl object-cover" />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button tone="clay" size="sm" disabled={dateSaving} onClick={() => void chooseDatePhoto()}><ImagePlus size={16} /> Choose photo</Button>
+            {dateEditor.image && <Button tone="ghost" size="sm" disabled={dateSaving} onClick={() => setDateEditor({ ...dateEditor, image: null })}>Remove photo</Button>}
+          </div>
+          <div role="group" aria-label="Date emoji" className="flex flex-wrap items-center gap-1.5">
+            {DATE_EMOJI.map(({ emoji, label }) => <Button key={emoji} tone={dateEditor.emoji === emoji ? "forest" : "ghost"} size="iconSm" aria-label={label} aria-pressed={dateEditor.emoji === emoji} disabled={dateSaving} onClick={() => setDateEditor({ ...dateEditor, emoji })}><span aria-hidden className="text-lg">{emoji}</span></Button>)}
+            <Button tone="ghost" size="sm" disabled={dateSaving || !dateEditor.emoji} onClick={() => setDateEditor({ ...dateEditor, emoji: null })}>Remove emoji</Button>
+          </div>
+        </div>
+      </Modal>}
     </>
   );
 }
